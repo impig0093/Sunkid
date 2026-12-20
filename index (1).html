@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>傳家寶計算（自選4職極限版・已校準）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: transparent;
+            /* 自動讀取 GitHub 同目錄下的 bg-map.jpg 作為背景 */
+            background-image: url('./bg-map.jpg');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        /* 增加輕微文字陰影，確保在任何背景圖上都能清楚閱讀 */
+        .text-shadow {
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.5); border-radius: 9999px; }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+        input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 9999px; background: rgba(255, 255, 255, 0.25); }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 9999px;
+            background: #3b82f6; border: 3px solid #f8fafc; margin-top: -8px; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+        /* 下拉選單選項保持深色背景避免看不清文字 */
+        select option {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white text-shadow">
+    <header class="sticky top-0 z-30 bg-slate-900/25 backdrop-blur-md border-b border-white/15">
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500/80 to-indigo-600/80 flex items-center justify-center shadow-lg shadow-blue-900/30 text-lg shrink-0 backdrop-blur-sm border border-white/20">🛡️</div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">傳家寶計算（自選4職極限版）</h1>
+                    <p class="text-[11px] text-slate-200">優化分配規則（餘數歸最高成長） • 自由挑選最多 4 職 • 極限最佳路線計算</p>
+                </div>
+            </div>
+            <button id="btnResetAll" type="button" class="text-xs font-medium text-white bg-slate-900/40 hover:bg-slate-800/60 border border-white/25 px-3 py-1.5 rounded-lg transition shrink-0 backdrop-blur-sm">重設全部</button>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 py-5 space-y-5 pb-20">
+        <section class="bg-slate-900/25 backdrop-blur-md border border-white/20 rounded-2xl p-5 shadow-xl space-y-4">
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label for="heirloomLevel" class="block text-xs font-semibold text-slate-200 mb-1">傳家寶等級</label>
+                    <input id="heirloomLevel" type="number" min="1" max="60" value="60" class="w-full h-11 bg-slate-950/35 border border-white/20 focus:border-blue-400 rounded-xl px-3 text-sm font-mono text-white outline-none backdrop-blur-sm">
+                </div>
+                <div>
+                    <label for="optimizeTargetStat" class="block text-xs font-semibold text-slate-200 mb-1">極限方向</label>
+                    <select id="optimizeTargetStat" class="w-full h-11 bg-slate-950/35 border border-white/20 focus:border-blue-400 rounded-xl px-3 text-sm text-white outline-none backdrop-blur-sm">
+                        <option value="str">力</option><option value="dex">技</option><option value="agi" selected>敏</option>
+                        <option value="vit">體</option><option value="per">感</option><option value="wil">意</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="weaponFilter" class="block text-xs font-semibold text-slate-200 mb-1">傳家寶武器</label>
+                    <select id="weaponFilter" class="w-full h-11 bg-slate-950/35 border border-white/20 focus:border-blue-400 rounded-xl px-2.5 text-sm text-white outline-none backdrop-blur-sm">
+                        <option value="ALL">不限武器</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div>
+                    <label for="armorFilter" class="block text-xs font-semibold text-slate-200 mb-1">傳家寶防具（與武器取交集）</label>
+                    <select id="armorFilter" class="w-full h-10 bg-slate-950/35 border border-white/20 focus:border-amber-400 rounded-xl px-3 text-sm text-white outline-none backdrop-blur-sm">
+                        <option value="ALL">不限防具（全部）</option>
+                    </select>
+                </div>
+                <div class="bg-slate-950/25 border border-white/15 rounded-xl px-3.5 py-2 flex items-center justify-between backdrop-blur-sm">
+                    <span class="text-xs text-slate-200">可選職業數</span>
+                    <span id="filteredJobCount" class="text-xs font-mono font-bold text-blue-300">0 個職業</span>
+                </div>
+            </div>
+
+            <div class="bg-slate-950/25 border border-white/15 rounded-xl p-4 space-y-2.5 backdrop-blur-sm">
+                <div class="flex items-center justify-between">
+                    <label for="sproutMaxLevel" class="text-sm font-bold text-white">
+                        苗子最多升幾級，當前：<span id="sproutMaxLevelDisplay" class="text-blue-300 font-mono text-base">10</span> 級
+                    </label>
+                    <span class="text-[11px] text-slate-200">可拖動 1～60 級</span>
+                </div>
+                <input id="sproutMaxLevel" type="range" min="1" max="60" value="10" class="w-full">
+            </div>
+
+            <div class="bg-slate-950/25 border border-white/15 rounded-xl p-4 space-y-3 backdrop-blur-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-sm font-bold text-white">職業方向（自行勾選，最多 4 職）</span>
+                        <span id="selectedJobCountBadge" class="ml-2 text-[11px] font-mono bg-blue-500/30 text-blue-100 border border-blue-400/40 px-2 py-0.5 rounded-full">已選 0 / 4</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btnAutoPickTop4" class="text-[11px] bg-slate-900/40 hover:bg-slate-800/60 text-white border border-white/25 px-2.5 py-1 rounded-lg transition">依極限方向快選 4 職</button>
+                        <button type="button" id="btnClearSelectedJobs" class="text-[11px] bg-slate-900/40 hover:bg-rose-900/60 text-slate-100 hover:text-rose-100 border border-white/25 px-2.5 py-1 rounded-lg transition">清除勾選</button>
+                    </div>
+                </div>
+                <div id="selectedJobsDisplay" class="text-xs text-blue-200 bg-slate-950/30 border border-white/15 rounded-lg px-3 py-2 min-h-[34px] flex items-center">尚未勾選任何職業</div>
+                <div id="selectableJobTags" class="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto pt-0.5"></div>
+            </div>
+
+            <div class="flex items-center gap-2.5 pt-1">
+                <button type="button" id="btnOptimize" class="flex-1 h-11 bg-blue-600/80 hover:bg-blue-500/90 active:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-900/30 transition flex items-center justify-center gap-1.5 backdrop-blur-sm border border-blue-400/40">⚡ 計算最佳屬性練法</button>
+                <button type="button" id="btnResetStats" class="px-4 h-11 bg-slate-900/40 hover:bg-slate-800/60 text-white border border-white/25 text-xs font-semibold rounded-xl transition backdrop-blur-sm">六圍歸零</button>
+            </div>
+        </section>
+
+        <section id="optimizerResultWrap" class="hidden space-y-4">
+            <div class="text-center">
+                <div class="text-sm font-bold text-white tracking-wide">計算結果</div>
+                <div id="optimizerSubtitle" class="text-xs text-blue-200 mt-1"></div>
+            </div>
+            <div class="bg-slate-900/30 backdrop-blur-md border-2 border-blue-400/70 rounded-2xl p-5 shadow-xl shadow-blue-950/40 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="bestComboTitle" class="text-base font-bold text-blue-300">極限敏職業：</h3>
+                </div>
+                <div id="bestComboFormula" class="text-base sm:text-lg font-bold text-white"></div>
+                <div id="bestComboStats" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div class="bg-slate-900/25 backdrop-blur-md border border-white/20 rounded-2xl p-5 shadow-xl space-y-3">
+                <div class="text-center border-b border-white/15 pb-3">
+                    <div class="text-sm font-bold text-white">極限相同的其他組合方式</div>
+                    <div class="text-[11px] text-slate-200 mt-0.5">(第 2、3) 副屬性 / 等級不同</div>
+                </div>
+                <div id="altCombosList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+            </div>
+        </section>
+
+        <section class="bg-slate-900/25 backdrop-blur-md border border-white/20 rounded-2xl p-5 shadow-xl">
+            <h2 class="text-base font-bold text-white flex items-center gap-2 mb-3">
+                <span class="w-1.5 h-5 bg-cyan-400 rounded-full inline-block"></span>角色六圍成長輸入
+            </h2>
+            <p class="text-xs text-slate-200 mb-3">支援負數與小數點後四位；點擊 <code class="text-white bg-slate-900/50 border border-white/20 px-1.5 py-0.5 rounded font-mono">±</code> 可快速切換正負號。</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-2.5 bg-slate-950/25 p-3.5 rounded-xl border border-white/15 backdrop-blur-sm">
+                    <div class="flex items-center gap-2"><label for="stat_str" class="w-8 text-sm font-bold text-rose-300">力</label><button type="button" onclick="toggleSign('stat_str')" class="w-9 h-9 bg-slate-900/50 hover:bg-slate-800/70 rounded-lg border border-white/25 font-mono font-bold">±</button><input id="stat_str" type="number" step="0.0001" value="0.0" class="w-full h-9 bg-slate-950/40 border border-white/20 rounded-lg px-3 text-sm font-mono text-white outline-none"></div>
+                    <div class="flex items-center gap-2"><label for="stat_dex" class="w-8 text-sm font-bold text-amber-300">技</label><button type="button" onclick="toggleSign('stat_dex')" class="w-9 h-9 bg-slate-900/50 hover:bg-slate-800/70 rounded-lg border border-white/25 font-mono font-bold">±</button><input id="stat_dex" type="number" step="0.0001" value="0.0" class="w-full h-9 bg-slate-950/40 border border-white/20 rounded-lg px-3 text-sm font-mono text-white outline-none"></div>
+                    <div class="flex items-center gap-2"><label for="stat_agi" class="w-8 text-sm font-bold text-emerald-300">敏</label><button type="button" onclick="toggleSign('stat_agi')" class="w-9 h-9 bg-slate-900/50 hover:bg-slate-800/70 rounded-lg border border-white/25 font-mono font-bold">±</button><input id="stat_agi" type="number" step="0.0001" value="0.0" class="w-full h-9 bg-slate-950/40 border border-white/20 rounded-lg px-3 text-sm font-mono text-white outline-none"></div>
+                </div>
+                <div class="space-y-2.5 bg-slate-950/25 p-3.5 rounded-xl border border-white/15 backdrop-blur-sm">
+                    <div class="flex items-center gap-2"><label for="stat_vit" class="w-8 text-sm font-bold text-orange-300">體</label><button type="button" onclick="toggleSign('stat_vit')" class="w-9 h-9 bg-slate-900/50 hover:bg-slate-800/70 rounded-lg border border-white/25 font-mono font-bold">±</button><input id="stat_vit" type="number" step="0.0001" value="0.0" class="w-full h-9 bg-slate-950/40 border border-white/20 rounded-lg px-3 text-sm font-mono text-white outline-none"></div>
+                    <div class="flex items-center gap-2"><label for="stat_per" class="w-8 text-sm font-bold text-sky-300">感</label><button type="button" onclick="toggleSign('stat_per')" class="w-9 h-9 bg-slate-900/50 hover:bg-slate-800/70 rounded-lg border border-white/25 font-mono font-bold">±</button><input id="stat_per" type="number" step="0.0001" value="0.0" class="w-full h-9 bg-slate-950/40 border border-white/20 rounded-lg px-3 text-sm font-mono text-white outline-none"></div>
+                    <div class="flex items-center gap-2"><label for="stat_wil" class="w-8 text-sm font-bold text-purple-300">意</label><button type="button" onclick="toggleSign('stat_wil')" class="w-9 h-9 bg-slate-900/50 hover:bg-slate-800/70 rounded-lg border border-white/25 font-mono font-bold">±</button><input id="stat_wil" type="number" step="0.0001" value="0.0" class="w-full h-9 bg-slate-950/40 border border-white/20 rounded-lg px-3 text-sm font-mono text-white outline-none"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/80 backdrop-blur-md text-white text-xs font-medium px-4 py-2.5 rounded-full border border-white/25 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2"></div>
+
+    <script>
+        const STAT_KEYS = ['str', 'dex', 'agi', 'vit', 'per', 'wil'];
+        const STAT_LABELS = { str: '力', dex: '技', agi: '敏', vit: '體', per: '感', wil: '意' };
+        const STAT_FULL_LABELS = { str: '力量', dex: '技巧', agi: '敏捷', vit: '體質', per: '感知', wil: '意志' };
+        const STAT_COLORS = { str: 'text-rose-300', dex: 'text-amber-300', agi: 'text-emerald-300', vit: 'text-orange-300', per: 'text-sky-300', wil: 'text-purple-300' };
+        const WEAPON_JOBS = {
+            '單手劍': ['新兵','輕步兵','見習騎手','輕騎兵','勇士','斥候','方陣步兵','皇家騎兵','統御騎士','恐懼騎士','翼騎兵','曙光騎兵','劍聖','重步兵','王室禁衛','神鷹侍衛','勇士精英','聖堂鐵衛','內宗劍聖'],
+            '雙手劍': ['新兵','輕步兵','勇士','恐懼騎士','大劍士','劍聖'],
+            '單手斧': ['新兵','輕步兵','勇士','斥候','恐懼騎士','狂戰士','勇士精英'],
+            '雙手斧': ['新兵','輕步兵','勇士','恐懼騎士','狂戰士','長生禁軍'],
+            '短弓': ['新兵','獵人','弓箭手','掠襲騎兵','游俠','叢林獵手','魔弓手'],
+            '長弓': ['長弓手'],
+            '弩': ['弩手','統御騎士','盾弩手'],
+            '重弩': ['重弩手'],
+            '騎槍': ['重騎兵','重裝騎兵'],
+            '單手錘': ['方陣步兵','重甲槍兵','翼騎兵','勇士精英','鐵甲軍士','聖堂鐵衛','重甲僧侶'],
+            '鏈錘': ['鐵甲軍士','聖堂鐵衛','重甲僧侶'],
+            '匕首': ['新兵','輕步兵','自學巫師','斥候','刺客','決鬥士','暗影刀客'],
+            '槍': ['新兵','見習騎手','輕騎兵','重騎兵','方陣步兵','重甲槍兵','皇家騎兵','掠襲騎兵','重裝騎兵','翼騎兵','曙光騎兵','重步兵','王室禁衛','神鷹侍衛','勇士精英','鐵甲軍士'],
+            '長柄': ['重甲槍兵','恐懼騎士','鐵甲軍士','長生禁軍'],
+            '戰旗': ['方陣步兵','皇家騎兵','天啟騎士','王室禁衛','鐵甲軍士'],
+            '權杖': ['牧師','天啟騎士','重甲僧侶','主教','帝國密使','誓約騎士'],
+            '雙手杖': ['自學巫師','德魯伊','大德魯伊'],
+            '刀': ['掠襲騎兵','翼騎兵','劍聖','暗影刀客','內宗劍聖'],
+            '刺劍': ['統御騎士','翼騎兵','決鬥士'],
+            '瓶子': ['煉金術師'],
+            '琴': ['吟遊詩人']
+        };
+        const ARMOR_JOBS = {
+            '布甲': ['新兵','獵人','自學巫師','弓箭手','德魯伊','牧師','長弓手','叢林獵手','劍聖','暗影刀客','大德魯伊','主教','煉金術師','吟遊詩人','帝國密使','內宗劍聖','誓約騎士'],
+            '皮甲': ['輕步兵','見習騎手','勇士','斥候','掠襲騎兵','游俠','魔弓手','狂戰士','大劍士','刺客','決鬥士'],
+            '鏈甲': ['輕騎兵','弩手','方陣步兵','皇家騎兵','恐懼騎士','曙光騎兵','盾弩手','重弩手','重步兵','王室禁衛','神鷹侍衛','勇士精英','長生禁軍'],
+            '板甲': ['重騎兵','重甲槍兵','重裝騎兵','統御騎士','天啟騎士','翼騎兵','鐵甲軍士','聖堂鐵衛','重甲僧侶']
+        };
+        const JOB_GROWTH = {
+            '新兵': { str:0.1212,dex:0.1212,agi:0.1212,vit:0.1212,per:0,wil:0 },
+            '獵人': { str:0.1131,dex:0.2424,agi:0.1939,vit:0.097,per:0,wil:0 },
+            '自學巫師': { str:0,dex:0.1616,agi:0.0323,vit:0.0646,per:0.1939,wil:0.1939 },
+            '勇士': { str:0.5818,dex:0.1455,agi:0.4,vit:0.3273,per:0,wil:0 },
+            '弓箭手': { str:0.2545,dex:0.5818,agi:0.4727,vit:0.1455,per:0,wil:0 },
+            '重騎兵': { str:0.5455,dex:0.2545,agi:0.1455,vit:0.5091,per:0,wil:0 },
+            '重甲槍兵': { str:0.4727,dex:0.2545,agi:0.1455,vit:0.5818,per:0,wil:0 },
+            '德魯伊': { str:0,dex:0,agi:0.0727,vit:0.2182,per:0.7273,wil:0.4364 },
+            '皇家騎兵': { str:0.7758,dex:0.9697,agi:0.2586,vit:0.5818,per:0,wil:0 },
+            '統御騎士': { str:0.5818,dex:0.7758,agi:0.1293,vit:0.6465,per:0,wil:0.4525 },
+            '天啟騎士': { str:0,dex:0,agi:0,vit:0.8404,per:0.4525,wil:1.2929 },
+            '曙光騎兵': { str:0.9696,dex:0.905,agi:0.2585,vit:0.4525,per:0,wil:0 },
+            '狂戰士': { str:1.0343,dex:0.2586,agi:0.7111,vit:0.5818,per:0,wil:0 },
+            '游俠': { str:0.4525,dex:1.0343,agi:0.8404,vit:0.2586,per:0,wil:0 },
+            '魔弓手': { str:0,dex:0,agi:0.2617,vit:0.1962,per:1.2283,wil:0.9083 },
+            '重弩手': { str:0.7111,dex:0.7758,agi:0.1939,vit:0.9051,per:0,wil:0 },
+            '刺客': { str:0.2586,dex:0.9697,agi:1.099,vit:0.2586,per:0,wil:0 },
+            '決鬥士': { str:0.5818,dex:1.0343,agi:0.6465,vit:0.3232,per:0,wil:0 },
+            '王室禁衛': { str:0.5818,dex:0.8404,agi:0.1939,vit:0.9697,per:0,wil:0 },
+            '勇士精英': { str:0.7111,dex:0.905,agi:0.0646,vit:0.905,per:0,wil:0 },
+            '聖堂鐵衛': { str:0.7758,dex:0.3232,agi:0.1939,vit:0.8404,per:0,wil:0.4525 },
+            '長生禁軍': { str:0.8607,dex:0.4471,agi:0.0893,vit:0.615,per:0.0,wil:0.6669 },
+            '主教': { str:0,dex:0,agi:0.1293,vit:0.2586,per:0.9051,wil:1.2929 },
+            '吟遊詩人': { str:0,dex:0,agi:0.5818,vit:0.2586,per:1.2929,wil:0.4525 },
+            '內宗劍聖': { str:0,dex:0.9051,agi:1.0343,vit:0.1293,per:0.5172,wil:0 },
+            '見習騎手': { str:0.2263,dex:0.1616,agi:0.097,vit:0.1616,per:0,wil:0 },
+            '輕步兵': { str:0.2101,dex:0.1131,agi:0.2263,vit:0.097,per:0,wil:0 },
+            '重步兵': { str:0.1939,dex:0.1616,agi:0.0646,vit:0.2263,per:0,wil:0 },
+            '輕騎兵': { str:0.4364,dex:0.5455,agi:0.1455,vit:0.3273,per:0,wil:0 },
+            '弩手': { str:0.3273,dex:0.5455,agi:0.1455,vit:0.4364,per:0,wil:0 },
+            '斥候': { str:0.2545,dex:0.4,agi:0.5818,vit:0.2182,per:0,wil:0 },
+            '方陣步兵': { str:0.3273,dex:0.4727,agi:0.1455,vit:0.5091,per:0,wil:0 },
+            '牧師': { str:0,dex:0,agi:0.0727,vit:0.1455,per:0.5091,wil:0.7273 },
+            '掠襲騎兵': { str:0.7111,dex:0.3879,agi:0.9697,vit:0.5172,per:0,wil:0 },
+            '重裝騎兵': { str:1.099,dex:0.3879,agi:0.1939,vit:0.9051,per:0,wil:0 },
+            '恐懼騎士': { str:1.0343,dex:0.2586,agi:0.5172,vit:0.7758,per:0,wil:0 },
+            '翼騎兵': { str:1.099,dex:0.1939,agi:0.2585,vit:1.0343,per:0,wil:0 },
+            '長弓手': { str:0.8404,dex:1.099,agi:0.3879,vit:0.2586,per:0,wil:0 },
+            '盾弩手': { str:0.5818,dex:0.9697,agi:0.2586,vit:0.7758,per:0,wil:0 },
+            '叢林獵手': { str:0.5171,dex:0.905,agi:0.9696,vit:0.1939,per:0,wil:0 },
+            '大劍士': { str:0.9697,dex:0.7758,agi:0.3232,vit:0.5172,per:0,wil:0 },
+            '劍聖': { str:0.7758,dex:0.5818,agi:1.0343,vit:0.1939,per:0,wil:0 },
+            '暗影刀客': { str:0.5818,dex:0,agi:0.6465,vit:0.2263,per:1.1313,wil:0 },
+            '鐵甲軍士': { str:0.8404,dex:0.4525,agi:0.1939,vit:1.099,per:0,wil:0 },
+            '重甲僧侶': { str:0.3232,dex:0.1939,agi:0.1939,vit:0.8404,per:0.3879,wil:0.6465 },
+            '神鷹侍衛': { str:0.4525,dex:0.9697,agi:0.4848,vit:0.6788,per:0,wil:0 },
+            '大德魯伊': { str:0,dex:0,agi:0.3232,vit:0.1939,per:1.2929,wil:0.7758 },
+            '煉金術師': { str:0,dex:0.5818,agi:0.1939,vit:0.3879,per:0.5172,wil:0.9051 },
+            '帝國密使': { str:0,dex:0,agi:0,vit:0.3232,per:1.1313,wil:1.1313 },
+            '誓約騎士': { str:0,dex:0,agi:0.1939,vit:0.1293,per:1.2283,wil:1.0343 }
+        };
+        const JOB_TIER_ORDER = ['新兵', '見習騎手', '獵人', '輕步兵', '重步兵', '自學巫師', '輕騎兵', '重騎兵', '弓箭手', '弩手', '勇士', '斥候', '方陣步兵', '重甲槍兵', '德魯伊', '牧師', '皇家騎兵', '掠襲騎兵', '重裝騎兵', '統御騎士', '恐懼騎士', '天啟騎士', '翼騎兵', '曙光騎兵', '長弓手', '游俠', '盾弩手', '重弩手', '叢林獵手', '魔弓手', '狂戰士', '大劍士', '刺客', '劍聖', '決鬥士', '暗影刀客', '王室禁衛', '鐵甲軍士', '重甲僧侶', '聖堂鐵衛', '神鷹侍衛', '勇士精英', '大德魯伊', '主教', '煉金術師', '吟遊詩人', '帝國密使', '內宗劍聖', '誓約騎士', '長生禁軍'];
+        const JOB_TIER_LABEL = {};
+        ['新兵', '見習騎手', '獵人', '輕步兵', '重步兵', '自學巫師'].forEach(j => JOB_TIER_LABEL[j] = 1);
+        ['輕騎兵', '重騎兵', '弓箭手', '弩手', '勇士', '斥候', '方陣步兵', '重甲槍兵', '德魯伊', '牧師'].forEach(j => JOB_TIER_LABEL[j] = 2);
+        ['皇家騎兵', '掠襲騎兵', '重裝騎兵', '統御騎士', '恐懼騎士', '天啟騎士', '翼騎兵', '曙光騎兵', '長弓手', '游俠', '盾弩手', '重弩手', '叢林獵手', '魔弓手', '狂戰士', '大劍士', '刺客', '劍聖', '決鬥士', '暗影刀客', '王室禁衛', '鐵甲軍士', '重甲僧侶', '聖堂鐵衛', '神鷹侍衛', '勇士精英', '大德魯伊', '主教', '煉金術師', '吟遊詩人', '帝國密使', '內宗劍聖', '誓約騎士', '長生禁軍'].forEach(j => JOB_TIER_LABEL[j] = 3);
+        const ALL_JOBS = Object.keys(JOB_GROWTH).sort((a, b) => {
+            const ia = JOB_TIER_ORDER.indexOf(a);
+            const ib = JOB_TIER_ORDER.indexOf(b);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
+        let filteredJobs = [...ALL_JOBS], selectedJobs = [];
+        let lastBestRoute = null;
+
+        function init() {
+            const wSel = document.getElementById('weaponFilter');
+            Object.keys(WEAPON_JOBS).forEach(w => { const o = document.createElement('option'); o.value = w; o.textContent = w; wSel.appendChild(o); });
+            const aSel = document.getElementById('armorFilter');
+            Object.keys(ARMOR_JOBS).forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; aSel.appendChild(o); });
+            wSel.addEventListener('change', updateEquipFilter);
+            aSel.addEventListener('change', updateEquipFilter);
+            document.getElementById('optimizeTargetStat').addEventListener('change', () => { if (selectedJobs.length) runExtremeOptimizer(); });
+            const slider = document.getElementById('sproutMaxLevel');
+            slider.addEventListener('input', () => { document.getElementById('sproutMaxLevelDisplay').textContent = slider.value; });
+
+            document.getElementById('btnResetAll').addEventListener('click', resetAll);
+            document.getElementById('btnResetStats').addEventListener('click', resetStats);
+            document.getElementById('btnOptimize').addEventListener('click', runExtremeOptimizer);
+            document.getElementById('btnAutoPickTop4').addEventListener('click', autoPickTop4);
+            document.getElementById('btnClearSelectedJobs').addEventListener('click', () => { selectedJobs = []; renderSelectableJobs(); });
+            updateEquipFilter();
+            autoPickTop4(true);
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-2'); el.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window._t);
+            window._t = setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); el.classList.remove('opacity-100', 'translate-y-0'); }, 2400);
+        }
+        function toggleSign(id) {
+            const el = document.getElementById(id), v = parseFloat(el.value);
+            if (isNaN(v) || v === 0) el.value = el.value.startsWith('-') ? '0.0' : '-0.0';
+            else el.value = (-v).toFixed(4);
+        }
+        function resetStats() { STAT_KEYS.forEach(k => document.getElementById(`stat_${k}`).value = '0.0'); showToast('已將六圍歸零'); }
+        function resetAll() {
+            resetStats();
+            document.getElementById('heirloomLevel').value = '60';
+            document.getElementById('weaponFilter').value = 'ALL';
+            document.getElementById('armorFilter').value = 'ALL';
+            document.getElementById('sproutMaxLevel').value = '10';
+            document.getElementById('sproutMaxLevelDisplay').textContent = '10';
+            updateEquipFilter(); autoPickTop4(true);
+        }
+        function getCharBaseStats() {
+            const b = {};
+            STAT_KEYS.forEach(k => { const v = parseFloat(document.getElementById(`stat_${k}`).value); b[k] = isNaN(v) ? 0 : v; });
+            return b;
+        }
+        function updateEquipFilter() {
+            const w = document.getElementById('weaponFilter').value, a = document.getElementById('armorFilter').value;
+            let list = [...ALL_JOBS];
+            if (w !== 'ALL' && WEAPON_JOBS[w]) { const s = new Set(WEAPON_JOBS[w]); list = list.filter(j => s.has(j)); }
+            if (a !== 'ALL' && ARMOR_JOBS[a]) { const s = new Set(ARMOR_JOBS[a]); list = list.filter(j => s.has(j)); }
+            filteredJobs = list;
+            selectedJobs = selectedJobs.filter(j => filteredJobs.includes(j));
+            document.getElementById('filteredJobCount').textContent = `${filteredJobs.length} 個職業`;
+            renderSelectableJobs();
+        }
+        function toggleSelectJob(job) {
+            const i = selectedJobs.indexOf(job);
+            if (i >= 0) selectedJobs.splice(i, 1);
+            else { if (selectedJobs.length >= 4) return showToast('最多只能選擇 4 種職業'); selectedJobs.push(job); }
+            renderSelectableJobs();
+        }
+        function autoPickTop4(silent = false) {
+            const t = document.getElementById('optimizeTargetStat').value;
+            selectedJobs = [...filteredJobs].sort((a, b) => JOB_GROWTH[b][t] - JOB_GROWTH[a][t]).slice(0, 4);
+            renderSelectableJobs();
+            if (!silent && selectedJobs.length) showToast(`已依「${STAT_LABELS[t]}」快選 ${selectedJobs.length} 職`);
+        }
+        function renderSelectableJobs() {
+            document.getElementById('selectedJobCountBadge').textContent = `已選 ${selectedJobs.length} / 4`;
+            const d = document.getElementById('selectedJobsDisplay');
+            d.textContent = selectedJobs.length ? selectedJobs.join('、') : '尚未勾選任何職業';
+            const container = document.getElementById('selectableJobTags');
+            if (!filteredJobs.length) {
+                container.innerHTML = '<span class="text-xs text-rose-300">無同時符合此武器與防具條件的職業</span>';
+                return;
+            }
+            const groups = { 1: [], 2: [], 3: [] };
+            filteredJobs.forEach(j => {
+                const t = JOB_TIER_LABEL[j] || 3;
+                groups[t].push(j);
+            });
+            const tierNames = { 1: '一階職業（一轉）', 2: '二階職業（二轉）', 3: '三階職業（三轉）' };
+            const tierColors = { 1: 'text-emerald-300 border-emerald-400/40', 2: 'text-sky-300 border-sky-400/40', 3: 'text-amber-300 border-amber-400/40' };
+            let out = '';
+            [1, 2, 3].forEach(t => {
+                if (!groups[t].length) return;
+                out += `<div class="w-full pt-1 first:pt-0">
+                    <div class="text-[10px] font-bold ${tierColors[t]} border-b pb-0.5 mb-1.5">${tierNames[t]}</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${groups[t].map(j => {
+                            const sel = selectedJobs.includes(j);
+                            return `<button type="button" onclick="toggleSelectJob('${j}')" class="text-xs px-2.5 py-1 rounded-lg border transition font-medium backdrop-blur-sm ${sel ? 'bg-blue-600/85 text-white border-blue-300' : 'bg-slate-950/35 text-slate-100 border-white/20 hover:border-blue-400/70'}">${sel ? '✓ ' : ''}${j}</button>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = out;
+        }
+        function computeHeirloomPoints(tot, pool = 60) {
+            const ranked = STAT_KEYS.map(k => ({ key: k, val: Math.max(0, tot[k] || 0) })).sort((a, b) => b.val - a.val);
+            const pts = { str:0,dex:0,agi:0,vit:0,per:0,wil:0 }, top3 = ranked.slice(0, 3), sum = top3.reduce((s, x) => s + x.val, 0);
+            if (sum <= 0) { pts[ranked[0].key] = pool; return { pts, top3Keys: top3.map(t => t.key) }; }
+            let alloc = 0;
+            top3.forEach(x => { const p = Math.floor((x.val / sum) * pool); pts[x.key] = p; alloc += p; });
+            pts[top3[0].key] += Math.max(0, pool - alloc);
+            return { pts, top3Keys: top3.map(t => t.key) };
+        }
+        function runExtremeOptimizer() {
+            if (!selectedJobs.length) return showToast('請先勾選 1～4 種職業');
+            const target = document.getElementById('optimizeTargetStat').value;
+            const heirloomLv = Math.max(1, Math.min(60, parseInt(document.getElementById('heirloomLevel').value, 10) || 60));
+            const maxSproutLv = Math.max(1, Math.min(60, parseInt(document.getElementById('sproutMaxLevel').value, 10) || 10));
+            const wVal = document.getElementById('weaponFilter').value, base = getCharBaseStats();
+            const candidates = []; let bestScore = -1;
+            const evalRoute = (route) => {
+                const tot = { str:0,dex:0,agi:0,vit:0,per:0,wil:0 }; let lvSum = 0;
+                route.forEach(r => { const g = JOB_GROWTH[r.job]; STAT_KEYS.forEach(k => tot[k] += (base[k] + g[k]) * r.levels); lvSum += r.levels; });
+                const { pts, top3Keys } = computeHeirloomPoints(tot, heirloomLv);
+                return { route, routeText: route.map(r => `${r.job}${r.levels}級`).join('+'), lvSum, jobCount: route.length, pts, top3Keys, targetPts: pts[target], sig: top3Keys.map(k => `${k}:${pts[k]}`).join('|') };
+            };
+            const consider = (res) => { if (res.targetPts > bestScore) { bestScore = res.targetPts; candidates.length = 0; candidates.push(res); } else if (res.targetPts === bestScore) candidates.push(res); };
+            const n = selectedJobs.length, step4 = maxSproutLv > 14 ? Math.max(2, Math.floor(maxSproutLv / 6)) : 1, step3 = maxSproutLv > 20 ? Math.max(2, Math.floor(maxSproutLv / 10)) : 1;
+            for (let i = 0; i < n; i++) for (let l1 = 1; l1 <= maxSproutLv; l1++) consider(evalRoute([{ job: selectedJobs[i], levels: l1 }]));
+            if (n >= 2 && maxSproutLv >= 2) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let l1 = 1; l1 < maxSproutLv; l1++) for (let l2 = 1; l1 + l2 <= maxSproutLv; l2++) consider(evalRoute([{ job: selectedJobs[i], levels: l1 }, { job: selectedJobs[j], levels: l2 }]));
+            if (n >= 3 && maxSproutLv >= 3) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) for (let l1 = 1; l1 < maxSproutLv - 1; l1 += step3) for (let l2 = 1; l1 + l2 < maxSproutLv; l2 += step3) for (let l3 = 1; l1 + l2 + l3 <= maxSproutLv; l3 += step3) consider(evalRoute([{ job: selectedJobs[i], levels: l1 }, { job: selectedJobs[j], levels: l2 }, { job: selectedJobs[k], levels: l3 }]));
+            if (n >= 4 && maxSproutLv >= 4) for (let l1 = 1; l1 < maxSproutLv - 2; l1 += step4) for (let l2 = 1; l1 + l2 < maxSproutLv - 1; l2 += step4) for (let l3 = 1; l1 + l2 + l3 < maxSproutLv; l3 += step4) for (let l4 = 1; l1 + l2 + l3 + l4 <= maxSproutLv; l4 += step4) consider(evalRoute([{ job: selectedJobs[0], levels: l1 }, { job: selectedJobs[1], levels: l2 }, { job: selectedJobs[2], levels: l3 }, { job: selectedJobs[3], levels: l4 }]));
+            if (!candidates.length) return;
+            candidates.sort((a, b) => a.lvSum - b.lvSum || a.jobCount - b.jobCount);
+            const seen = new Set(), unique = [];
+            for (const c of candidates) { const k = `${c.routeText}__${c.sig}`; if (!seen.has(k)) { seen.add(k); unique.push(c); if (unique.length >= 25) break; } }
+            const best = unique[0]; lastBestRoute = best.route;
+            document.getElementById('optimizerSubtitle').textContent = `${heirloomLv} 級傳家寶 - ${STAT_LABELS[target]}方向 - ${wVal === 'ALL' ? '不限武器' : wVal}（自選 ${n} 職，上限 ${maxSproutLv} 級）`;
+            document.getElementById('bestComboTitle').textContent = `極限${STAT_LABELS[target]}職業：`;
+            document.getElementById('bestComboFormula').textContent = best.route.map(r => `${r.job} ${r.levels}級`).join(' ＋ ');
+            document.getElementById('bestComboStats').innerHTML = best.top3Keys.map(k => `<span class="px-3 py-1 rounded-lg text-sm font-bold font-mono bg-slate-950/45 border border-white/20 backdrop-blur-sm ${STAT_COLORS[k]}">${STAT_LABELS[k]}${best.pts[k]}</span>`).join('');
+            const alt = unique.slice(1);
+            document.getElementById('altCombosList').innerHTML = alt.length
+                ? alt.map((c, idx) => `<div class="bg-slate-950/30 border border-white/15 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 backdrop-blur-sm"><div class="space-y-1.5"><div class="text-sm font-bold text-white">${c.route.map(r => `${r.job}${r.levels}級`).join('＋')} <span class="text-xs font-normal text-slate-200">(${c.jobCount}職業 • 共${c.lvSum}級)</span></div><div class="flex flex-wrap gap-1.5">${c.top3Keys.map(k => `<span class="px-2 py-0.5 rounded-md text-xs font-mono bg-slate-950/45 border border-white/15 ${STAT_COLORS[k]}">${STAT_LABELS[k]}: ${c.pts[k]}</span>`).join('')}</div></div></div>`).join('')
+                : '<div class="text-xs text-slate-200 text-center py-3">僅找到上述唯一最佳組合。</div>';
+            const resWrap = document.getElementById('optimizerResultWrap'); resWrap.classList.remove('hidden'); resWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

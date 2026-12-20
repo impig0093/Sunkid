@@ -87,6 +87,30 @@
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.85);
     }
 
+    .bgm-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1.5px solid var(--border);
+      background: rgba(24, 17, 11, 0.55);
+      color: var(--text);
+      border-radius: 9999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+
+    .bgm-btn:active {
+      transform: translateY(-50%) scale(0.95);
+    }
+
     .stage-wrap {
       position: relative;
       width: 100%;
@@ -765,8 +789,13 @@
 <body>
   <div id="errBanner" role="alert"></div>
 
+  <audio id="bgm" src="./bgm.mp3" loop preload="auto" autoplay playsinline></audio>
+
   <div class="app">
-    <header>太陽之子識別</header>
+    <header>
+      太陽之子識別
+      <button id="bgmBtn" type="button" class="bgm-btn" aria-pressed="false" title="背景音樂開關">🔇 關</button>
+    </header>
 
     <div class="stage-wrap" id="stageWrap">
       <canvas id="stageCanvas"></canvas>
@@ -975,6 +1004,8 @@
       const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
       const els = {
+        bgm: document.getElementById('bgm'),
+        bgmBtn: document.getElementById('bgmBtn'),
         fileInput: document.getElementById('fileInput'),
         uploadBtn: document.getElementById('uploadBtn'),
         modeBoxBtn: document.getElementById('modeBoxBtn'),
@@ -1044,8 +1075,68 @@
         lastY: 0,
         pointers: new Map(),
         pinchDist: 0,
-        currentHex: '#000000'
+        currentHex: '#000000',
+        bgmMutedByUser: false
       };
+
+      function updateBgmUI() {
+        const isPlaying = els.bgm && !els.bgm.paused;
+        els.bgmBtn.textContent = isPlaying ? '🔊 開' : '🔇 關';
+        els.bgmBtn.setAttribute('aria-pressed', String(isPlaying));
+      }
+
+      function tryAutoPlayBgm() {
+        if (!els.bgm || state.bgmMutedByUser) return;
+        const p = els.bgm.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            updateBgmUI();
+            removeAutoPlayUnlockListeners();
+          }).catch(function () {
+            updateBgmUI();
+          });
+        }
+      }
+
+      function onFirstUserInteract() {
+        if (!state.bgmMutedByUser && els.bgm && els.bgm.paused) {
+          tryAutoPlayBgm();
+        }
+      }
+
+      function removeAutoPlayUnlockListeners() {
+        document.removeEventListener('pointerdown', onFirstUserInteract);
+        document.removeEventListener('touchstart', onFirstUserInteract);
+        document.removeEventListener('click', onFirstUserInteract);
+      }
+
+      if (els.bgm && els.bgmBtn) {
+        els.bgm.volume = 0.4;
+        els.bgm.addEventListener('play', updateBgmUI);
+        els.bgm.addEventListener('pause', updateBgmUI);
+
+        els.bgmBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (els.bgm.paused) {
+            state.bgmMutedByUser = false;
+            els.bgm.play().then(function () {
+              updateBgmUI();
+              removeAutoPlayUnlockListeners();
+            }).catch(function () {
+              showToast('找不到 bgm.mp3 或瀏覽器阻擋播放');
+            });
+          } else {
+            state.bgmMutedByUser = true;
+            els.bgm.pause();
+            updateBgmUI();
+          }
+        });
+
+        document.addEventListener('pointerdown', onFirstUserInteract, { passive: true });
+        document.addEventListener('touchstart', onFirstUserInteract, { passive: true });
+        document.addEventListener('click', onFirstUserInteract, { passive: true });
+        tryAutoPlayBgm();
+      }
 
       let toastTimer = null;
       function showToast(msg) {

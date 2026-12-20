@@ -18,7 +18,7 @@
       --border-soft: rgba(235, 198, 134, 0.45);
       --ok-bg: transparent;
       --ok-border: #6ee76a;
-      --ok-text: #b7ffB5;
+      --ok-text: #b7ffb5;
       --bad-bg: transparent;
       --bad-border: #ff6b6b;
       --bad-text: #ffb4b4;
@@ -143,6 +143,21 @@
     .verdict.ok {
       border-color: var(--ok-border);
       background: transparent;
+    }
+
+    .verdict-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .verdict-icon {
+      width: 28px;
+      height: 28px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      flex-shrink: 0;
     }
 
     .verdict-title {
@@ -389,8 +404,8 @@
     .actions {
       padding: 12px 16px;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
       background: transparent;
     }
 
@@ -398,15 +413,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 11px 6px;
-      font-size: 14px;
-      font-weight: 700;
-      border-radius: 8px;
+      padding: 12px 10px;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 9px;
       cursor: pointer;
       text-align: center;
       user-select: none;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-      transition: transform 0.1s ease, opacity 0.15s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
     }
 
     .btn-action:active {
@@ -414,19 +429,21 @@
     }
 
     .btn-dark {
-      background: transparent;
+      background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
       color: #fff7e6;
-      border: 1.5px solid var(--border);
+      border: 2px solid #fcd34d;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
     }
 
     .btn-outline {
-      background: transparent;
-      color: var(--text);
-      border: 1.5px solid var(--border-dark);
+      background: linear-gradient(180deg, #f3dfb8 0%, #d4b078 100%);
+      color: #2c1e12;
+      border: 2px solid #fff7e6;
+      text-shadow: none;
     }
 
     .btn-red {
-      background: rgba(185, 28, 28, 0.55);
+      background: rgba(185, 28, 28, 0.85);
       color: #fdf6e9;
       border: 1.5px solid #fca5a5;
     }
@@ -747,7 +764,10 @@
     <div class="verdict-slot">
       <div id="verdictBox" class="verdict">
         <div>
-          <div id="verdictText" class="verdict-title">不是太陽之子</div>
+          <div class="verdict-title-row">
+            <img id="verdictIcon" class="verdict-icon" src="wrong.png" alt="判定圖示" />
+            <div id="verdictText" class="verdict-title">不是太陽之子</div>
+          </div>
           <div id="pixelMeta" class="verdict-sub">已去黑線 · 前 12 HEX · 僅 H 19~23 且 V 100~250 可作主色</div>
         </div>
         <div id="hexText" class="hex-badge" title="點擊複製 HEX">#000000</div>
@@ -828,7 +848,6 @@
     <section class="actions">
       <button id="uploadBtn" type="button" class="btn-action btn-dark">重新上傳</button>
       <button id="helpBtn" type="button" class="btn-action btn-outline">使用說明</button>
-      <button id="calcBtn" type="button" class="btn-action btn-red">本地計算</button>
     </section>
 
     <section class="results">
@@ -894,7 +913,7 @@
         <div class="warning-banner">
           ⚠️ 重要提醒：選取範圍只能有頭髮，不要有其他部位！
         </div>
-        <div><strong>1. 上傳圖片：</strong>點擊「重新上傳」選擇角色截圖，或直接將圖片拖放至上方深色區域。</div>
+        <div><strong>1. 上傳圖片：</strong>點擊「重新上傳」選擇角色截圖，或直接將圖片拖放至上方區域。</div>
         <div><strong>2. 縮放與移動：</strong>支援手機雙指捏合縮放（1x～5x），也可使用「－ / ＋ / 重置縮放」。切換「移動圖片」可平移檢視細節，切換「框選紅框」可拖曳紅框，座標一律精準對應原始圖片像素。</div>
         <div><strong>3. 尺寸鎖定：</strong>預設已鎖定裁剪框寬度（4%）與高度（20px），避免誤觸；如需調整請先點擊「解鎖修改」。</div>
         <div><strong>4. 去黑線與主色門檻：</strong>先排除黑線/暗部（V ≤ 35 或 R,G,B ≤ 15），再從前 12 HEX 中排除<strong>色調 H 不在 19~23</strong>與<strong>明度 V 不在 100~250</strong>的顏色，取第一個有效主色判定。</div>
@@ -962,8 +981,8 @@
         wLabel: document.getElementById('wLabel'),
         hLabel: document.getElementById('hLabel'),
         helpBtn: document.getElementById('helpBtn'),
-        calcBtn: document.getElementById('calcBtn'),
         verdictBox: document.getElementById('verdictBox'),
+        verdictIcon: document.getElementById('verdictIcon'),
         verdictText: document.getElementById('verdictText'),
         pixelMeta: document.getElementById('pixelMeta'),
         hexText: document.getElementById('hexText'),
@@ -1455,6 +1474,8 @@
 
           els.verdictBox.classList.toggle('ok', isSunChild);
           els.verdictText.textContent = isSunChild ? '他/她是太陽之子' : '不是太陽之子';
+          els.verdictIcon.src = isSunChild ? 'right.png' : 'wrong.png';
+          els.verdictIcon.alt = isSunChild ? '符合太陽之子' : '不是太陽之子';
 
           renderTop12(top12, hasValid && primary ? primary.hex : '');
         } catch (err) {
@@ -1669,11 +1690,6 @@
           render();
           computeCrop();
         });
-      });
-
-      els.calcBtn.addEventListener('click', function () {
-        computeCrop();
-        showToast('已完成去黑線與 H/V 主色判定');
       });
 
       function openHelp() { els.helpModal.classList.add('open'); }

@@ -12,7 +12,6 @@
         body {
             font-family: 'Inter', 'Noto Sans TC', sans-serif;
             background-color: transparent;
-            /* 自動讀取 GitHub 同目錄下的 bg-map.jpg 作為背景 */
             background-image: url('./bg-map.jpg');
             background-size: cover;
             background-position: center center;
@@ -20,10 +19,7 @@
             background-attachment: fixed;
             min-height: 100vh;
         }
-        /* 增加輕微文字陰影，確保在任何背景圖上都能清楚閱讀 */
-        .text-shadow {
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
-        }
+        .text-shadow { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
         ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.5); border-radius: 9999px; }
@@ -36,11 +32,7 @@
             -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 9999px;
             background: #3b82f6; border: 3px solid #f8fafc; margin-top: -8px; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
         }
-        /* 下拉選單選項保持深色背景避免看不清文字 */
-        select option {
-            background-color: #0f172a;
-            color: #f8fafc;
-        }
+        select option { background-color: #0f172a; color: #f8fafc; }
         .bgm-btn {
             border: 1.5px solid rgba(235, 198, 134, 0.55);
             background: rgba(24, 17, 11, 0.55);
@@ -56,9 +48,7 @@
             text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
             backdrop-filter: blur(6px);
         }
-        .bgm-btn:active {
-            transform: scale(0.95);
-        }
+        .bgm-btn:active { transform: scale(0.95); }
     </style>
 </head>
 <body class="text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white text-shadow">
@@ -191,7 +181,6 @@
     <script>
         const STAT_KEYS = ['str', 'dex', 'agi', 'vit', 'per', 'wil'];
         const STAT_LABELS = { str: '力', dex: '技', agi: '敏', vit: '體', per: '感', wil: '意' };
-        const STAT_FULL_LABELS = { str: '力量', dex: '技巧', agi: '敏捷', vit: '體質', per: '感知', wil: '意志' };
         const STAT_COLORS = { str: 'text-rose-300', dex: 'text-amber-300', agi: 'text-emerald-300', vit: 'text-orange-300', per: 'text-sky-300', wil: 'text-purple-300' };
         const WEAPON_JOBS = {
             '單手劍': ['新兵','輕步兵','見習騎手','輕騎兵','勇士','斥候','方陣步兵','皇家騎兵','統御騎士','恐懼騎士','翼騎兵','曙光騎兵','劍聖','重步兵','王室禁衛','神鷹侍衛','勇士精英','聖堂鐵衛','內宗劍聖'],
@@ -285,7 +274,6 @@
             return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         });
         let filteredJobs = [...ALL_JOBS], selectedJobs = [];
-        let lastBestRoute = null;
         let bgmMutedByUser = false;
 
         function initBgm() {
@@ -436,10 +424,7 @@
                 return;
             }
             const groups = { 1: [], 2: [], 3: [] };
-            filteredJobs.forEach(j => {
-                const t = JOB_TIER_LABEL[j] || 3;
-                groups[t].push(j);
-            });
+            filteredJobs.forEach(j => { groups[JOB_TIER_LABEL[j] || 3].push(j); });
             const tierNames = { 1: '一階職業（一轉）', 2: '二階職業（二轉）', 3: '三階職業（三轉）' };
             const tierColors = { 1: 'text-emerald-300 border-emerald-400/40', 2: 'text-sky-300 border-sky-400/40', 3: 'text-amber-300 border-amber-400/40' };
             let out = '';
@@ -459,10 +444,19 @@
         }
         function computeHeirloomPoints(tot, pool = 60) {
             const ranked = STAT_KEYS.map(k => ({ key: k, val: Math.max(0, tot[k] || 0) })).sort((a, b) => b.val - a.val);
-            const pts = { str:0,dex:0,agi:0,vit:0,per:0,wil:0 }, top3 = ranked.slice(0, 3), sum = top3.reduce((s, x) => s + x.val, 0);
-            if (sum <= 0) { pts[ranked[0].key] = pool; return { pts, top3Keys: top3.map(t => t.key) }; }
+            const pts = { str:0,dex:0,agi:0,vit:0,per:0,wil:0 };
+            const top3 = ranked.slice(0, 3);
+            const sum = top3.reduce((s, x) => s + x.val, 0);
+            if (sum <= 0) {
+                pts[ranked[0].key] = pool;
+                return { pts, top3Keys: top3.map(t => t.key) };
+            }
             let alloc = 0;
-            top3.forEach(x => { const p = Math.floor((x.val / sum) * pool); pts[x.key] = p; alloc += p; });
+            top3.forEach(x => {
+                const p = Math.floor((x.val / sum) * pool);
+                pts[x.key] = p;
+                alloc += p;
+            });
             pts[top3[0].key] += Math.max(0, pool - alloc);
             return { pts, top3Keys: top3.map(t => t.key) };
         }
@@ -492,14 +486,14 @@
             candidates.sort((a, b) => a.lvSum - b.lvSum || a.jobCount - b.jobCount);
             const seen = new Set(), unique = [];
             for (const c of candidates) { const k = `${c.routeText}__${c.sig}`; if (!seen.has(k)) { seen.add(k); unique.push(c); if (unique.length >= 25) break; } }
-            const best = unique[0]; lastBestRoute = best.route;
+            const best = unique[0];
             document.getElementById('optimizerSubtitle').textContent = `${heirloomLv} 級傳家寶 - ${STAT_LABELS[target]}方向 - ${wVal === 'ALL' ? '不限武器' : wVal}（自選 ${n} 職，上限 ${maxSproutLv} 級）`;
             document.getElementById('bestComboTitle').textContent = `極限${STAT_LABELS[target]}職業：`;
             document.getElementById('bestComboFormula').textContent = best.route.map(r => `${r.job} ${r.levels}級`).join(' ＋ ');
             document.getElementById('bestComboStats').innerHTML = best.top3Keys.map(k => `<span class="px-3 py-1 rounded-lg text-sm font-bold font-mono bg-slate-950/45 border border-white/20 backdrop-blur-sm ${STAT_COLORS[k]}">${STAT_LABELS[k]}${best.pts[k]}</span>`).join('');
             const alt = unique.slice(1);
             document.getElementById('altCombosList').innerHTML = alt.length
-                ? alt.map((c, idx) => `<div class="bg-slate-950/30 border border-white/15 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 backdrop-blur-sm"><div class="space-y-1.5"><div class="text-sm font-bold text-white">${c.route.map(r => `${r.job}${r.levels}級`).join('＋')} <span class="text-xs font-normal text-slate-200">(${c.jobCount}職業 • 共${c.lvSum}級)</span></div><div class="flex flex-wrap gap-1.5">${c.top3Keys.map(k => `<span class="px-2 py-0.5 rounded-md text-xs font-mono bg-slate-950/45 border border-white/15 ${STAT_COLORS[k]}">${STAT_LABELS[k]}: ${c.pts[k]}</span>`).join('')}</div></div></div>`).join('')
+                ? alt.map((c) => `<div class="bg-slate-950/30 border border-white/15 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 backdrop-blur-sm"><div class="space-y-1.5"><div class="text-sm font-bold text-white">${c.route.map(r => `${r.job}${r.levels}級`).join('＋')} <span class="text-xs font-normal text-slate-200">(${c.jobCount}職業 • 共${c.lvSum}級)</span></div><div class="flex flex-wrap gap-1.5">${c.top3Keys.map(k => `<span class="px-2 py-0.5 rounded-md text-xs font-mono bg-slate-950/45 border border-white/15 ${STAT_COLORS[k]}">${STAT_LABELS[k]}: ${c.pts[k]}</span>`).join('')}</div></div></div>`).join('')
                 : '<div class="text-xs text-slate-200 text-center py-3">僅找到上述唯一最佳組合。</div>';
             const resWrap = document.getElementById('optimizerResultWrap'); resWrap.classList.remove('hidden'); resWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }

@@ -816,7 +816,7 @@
     (function () {
       'use strict';
 
-      // GitHub 預覽圖路徑（可依需求改成其他 .jpg，例如 'sample-hair.jpg' 或 'assets/preview.jpg'）
+      // GitHub 預覽圖路徑（改成你倉庫裡實際的 .jpg 檔名，例如 'sample.jpg' 或 'assets/preview.jpg'）
       const PREVIEW_IMAGE_URL = 'princess.jpg';
 
       const errBanner = document.getElementById('errBanner');
@@ -914,7 +914,15 @@
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           els.toast.classList.remove('show');
-        }, 2000);
+        }, 2200);
+      }
+
+      function getImgSize(img) {
+        if (!img) return { w: 0, h: 0 };
+        return {
+          w: img.naturalWidth || img.width || 0,
+          h: img.naturalHeight || img.height || 0
+        };
       }
 
       function applySizeLockUI() {
@@ -984,7 +992,6 @@
         if (!PREVIEW_IMAGE_URL) return;
 
         const img = new Image();
-        img.crossOrigin = 'anonymous';
         img.onload = function () {
           state.img = img;
           state.usingFallbackSample = false;
@@ -996,20 +1003,19 @@
           computeCrop();
         };
         img.onerror = function () {
-          // 保留備援範例圖，避免 GitHub 上尚未放 JPG 時整頁報錯
           state.img = fallback;
           state.usingFallbackSample = true;
           render();
           computeCrop();
+          showToast('找不到 ' + PREVIEW_IMAGE_URL + '，已使用內建範例圖');
         };
         img.src = PREVIEW_IMAGE_URL;
       }
 
       function getBaseRect(cw, ch) {
-        if (!state.img) return { x: 0, y: 0, w: cw, h: ch };
-        const iw = state.img.width || state.img.naturalWidth;
-        const ih = state.img.height || state.img.naturalHeight;
-        const ir = iw / ih;
+        const size = getImgSize(state.img);
+        if (!size.w || !size.h) return { x: 0, y: 0, w: cw, h: ch };
+        const ir = size.w / size.h;
         const cr = cw / ch;
         let bw, bh;
         if (ir > cr) {
@@ -1064,7 +1070,8 @@
         const ch = stageWrap.clientHeight || 290;
         ctx.clearRect(0, 0, cw, ch);
 
-        if (!state.img) {
+        const size = getImgSize(state.img);
+        if (!state.img || !size.w || !size.h) {
           ctx.fillStyle = '#cbd5e1';
           ctx.font = '14px sans-serif';
           ctx.textAlign = 'center';
@@ -1080,8 +1087,8 @@
 
         ctx.drawImage(state.img, dx, dy, dw, dh);
 
-        const iw = state.img.width || state.img.naturalWidth;
-        const ih = state.img.height || state.img.naturalHeight;
+        const iw = size.w;
+        const ih = size.h;
         const rx = Math.max(0, Math.min(iw - 1, Math.round((state.leftPct / 100) * iw)));
         const ry = Math.max(0, Math.min(ih - 1, Math.round((state.topPct / 100) * ih)));
         const rw = Math.max(1, Math.min(iw - rx, Math.round((state.wPct / 100) * iw)));
@@ -1148,10 +1155,11 @@
       }
 
       function computeCrop() {
-        if (!state.img) return;
+        const size = getImgSize(state.img);
+        if (!state.img || !size.w || !size.h) return;
         try {
-          const iw = state.img.width || state.img.naturalWidth;
-          const ih = state.img.height || state.img.naturalHeight;
+          const iw = size.w;
+          const ih = size.h;
           const rx = Math.max(0, Math.min(iw - 1, Math.round((state.leftPct / 100) * iw)));
           const ry = Math.max(0, Math.min(ih - 1, Math.round((state.topPct / 100) * ih)));
           const rw = Math.max(1, Math.min(iw - rx, Math.round((state.wPct / 100) * iw)));
@@ -1274,7 +1282,6 @@
         reader.readAsDataURL(file);
       }
 
-      // 切換寬高鎖定狀態
       els.toggleSizeLockBtn.addEventListener('click', function () {
         state.sizeLocked = !state.sizeLocked;
         applySizeLockUI();

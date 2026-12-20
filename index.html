@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>賽爾號 × 諸神皇冠｜工具主頁</title>
+  <title>諸神皇冠｜工具主頁</title>
   <style>
     :root {
       --bg-img: url('https://raw.githubusercontent.com/impig0093/Sunkid/main/bg-map.jpg');
@@ -12,7 +12,6 @@
       --border: rgba(235, 198, 134, 0.55);
       --glass: rgba(15, 23, 42, 0.36);
       --glass-strong: rgba(15, 23, 42, 0.62);
-      --accent: #f59e0b;
     }
 
     * {
@@ -36,6 +35,7 @@
     }
 
     header.hero {
+      position: relative;
       background: var(--glass);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -63,6 +63,32 @@
       font-size: 13px;
       color: var(--muted);
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .hero-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bgm-btn {
+      border: 1.5px solid var(--border);
+      background: rgba(24, 17, 11, 0.55);
+      color: var(--text);
+      border-radius: 9999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+
+    .bgm-btn:active {
+      transform: scale(0.95);
     }
 
     .view-switch {
@@ -232,18 +258,46 @@
     .note code {
       color: #fde68a;
     }
+
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      background: rgba(24, 17, 11, 0.92);
+      color: #fff7e6;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
+  <audio id="bgm" src="./bgm.mp3" loop preload="auto" autoplay playsinline></audio>
+
   <div class="wrap">
     <header class="hero">
       <div>
-        <h1>🧰 工具主頁</h1>
-        <p>快速進入已部署於 GitHub Pages 的兩個網頁工具</p>
+        <h1>🧰 諸神皇冠工具主頁</h1>
+        <p>快速進入已部署於 GitHub Pages 的兩個網頁工具（點擊畫面任意處可開始播放背景音樂）</p>
       </div>
-      <div class="view-switch" role="group" aria-label="開啟方式">
-        <button id="modeDirectBtn" type="button" class="active">直接開啟</button>
-        <button id="modeEmbedBtn" type="button">主頁內嵌</button>
+      <div class="hero-right">
+        <button id="bgmBtn" type="button" class="bgm-btn" aria-pressed="false" title="背景音樂開關">🔇 關</button>
+        <div class="view-switch" role="group" aria-label="開啟方式">
+          <button id="modeDirectBtn" type="button" class="active">直接開啟</button>
+          <button id="modeEmbedBtn" type="button">主頁內嵌</button>
+        </div>
       </div>
     </header>
 
@@ -265,6 +319,8 @@
     </div>
   </div>
 
+  <div id="toast"></div>
+
   <script>
     (function () {
       'use strict';
@@ -272,7 +328,7 @@
       const TOOLS = [
         {
           id: 'sunkid',
-          badge: '賽爾號',
+          badge: '諸神皇冠',
           title: '太陽之子識別',
           desc: '框選髮色區域、去黑線、前 12 HEX 取色與 HSV / CMYK (Y) 判定。',
           url: './sun-kid.html'
@@ -287,7 +343,11 @@
       ];
 
       let embedMode = false;
+      let bgmMutedByUser = false;
+      let toastTimer = null;
 
+      const bgm = document.getElementById('bgm');
+      const bgmBtn = document.getElementById('bgmBtn');
       const cardsGrid = document.getElementById('cardsGrid');
       const modeDirectBtn = document.getElementById('modeDirectBtn');
       const modeEmbedBtn = document.getElementById('modeEmbedBtn');
@@ -296,6 +356,75 @@
       const viewerExternal = document.getElementById('viewerExternal');
       const toolFrame = document.getElementById('toolFrame');
       const closeViewerBtn = document.getElementById('closeViewerBtn');
+      const toast = document.getElementById('toast');
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 2200);
+      }
+
+      function updateBgmUI() {
+        const isPlaying = bgm && !bgm.paused;
+        bgmBtn.textContent = isPlaying ? '🔊 開' : '🔇 關';
+        bgmBtn.setAttribute('aria-pressed', String(isPlaying));
+      }
+
+      function removeAutoPlayUnlockListeners() {
+        document.removeEventListener('pointerdown', onFirstUserInteract);
+        document.removeEventListener('touchstart', onFirstUserInteract);
+        document.removeEventListener('click', onFirstUserInteract);
+      }
+
+      function tryAutoPlayBgm() {
+        if (!bgm || bgmMutedByUser) return;
+        const p = bgm.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            updateBgmUI();
+            removeAutoPlayUnlockListeners();
+          }).catch(function () {
+            updateBgmUI();
+          });
+        }
+      }
+
+      function onFirstUserInteract() {
+        if (!bgmMutedByUser && bgm && bgm.paused) {
+          tryAutoPlayBgm();
+        }
+      }
+
+      if (bgm && bgmBtn) {
+        bgm.volume = 0.4;
+        bgm.addEventListener('play', updateBgmUI);
+        bgm.addEventListener('pause', updateBgmUI);
+
+        bgmBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (bgm.paused) {
+            bgmMutedByUser = false;
+            bgm.play().then(function () {
+              updateBgmUI();
+              removeAutoPlayUnlockListeners();
+            }).catch(function () {
+              showToast('找不到 bgm.mp3 或瀏覽器阻擋播放');
+            });
+          } else {
+            bgmMutedByUser = true;
+            bgm.pause();
+            updateBgmUI();
+          }
+        });
+
+        document.addEventListener('pointerdown', onFirstUserInteract, { passive: true });
+        document.addEventListener('touchstart', onFirstUserInteract, { passive: true });
+        document.addEventListener('click', onFirstUserInteract, { passive: true });
+        tryAutoPlayBgm();
+      }
 
       function openEmbed(tool) {
         viewerTitle.textContent = tool.title;

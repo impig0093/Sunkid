@@ -84,7 +84,6 @@
       box-shadow: 0 2px 8px rgba(44, 30, 18, 0.22);
     }
 
-    /* 圖片顯示與縮放區 */
     .stage-wrap {
       position: relative;
       width: 100%;
@@ -122,7 +121,6 @@
       pointer-events: none;
     }
 
-    /* 判定結果橫幅（圖片正下方） */
     .verdict-slot {
       padding: 10px 14px;
       background: rgba(220, 198, 160, 0.72);
@@ -174,9 +172,9 @@
       border: 1.5px solid var(--border-soft);
       color: var(--text);
       flex-shrink: 0;
+      cursor: pointer;
     }
 
-    /* 縮放與模式工具列 */
     .zoom-bar {
       display: flex;
       align-items: center;
@@ -192,6 +190,32 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+    }
+
+    .bg-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: rgba(232, 213, 181, 0.82);
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .bg-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      outline: none;
+    }
+
+    .bg-input:focus {
+      border-color: var(--red);
     }
 
     .btn-tool {
@@ -227,7 +251,6 @@
       text-align: center;
     }
 
-    /* 四組紅色滑桿與微調區 */
     .controls {
       padding: 14px 16px 6px;
       display: flex;
@@ -292,7 +315,6 @@
       padding: 4px 0;
     }
 
-    /* 鎖定/解鎖框框尺寸區 */
     .lock-panel {
       margin-top: 2px;
       padding: 10px 12px;
@@ -392,7 +414,6 @@
       cursor: not-allowed;
     }
 
-    /* 操作按鈕列 */
     .actions {
       padding: 12px 16px;
       display: grid;
@@ -437,7 +458,6 @@
       border: 1.5px solid #6b1111;
     }
 
-    /* 色彩詳細數值區 */
     .results {
       padding: 2px 16px 0;
       display: flex;
@@ -481,6 +501,7 @@
       border: 1.5px solid var(--border);
       flex-shrink: 0;
       background: #9a8860;
+      cursor: pointer;
     }
 
     .rgb-text {
@@ -489,6 +510,45 @@
       font-weight: 700;
       line-height: 1.45;
       color: var(--text);
+    }
+
+    .cmyk-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .cmyk-item {
+      background: rgba(232, 213, 181, 0.65);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 7px;
+      padding: 6px 4px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      transition: all 0.2s ease;
+    }
+
+    .cmyk-item.pass {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+    }
+
+    .cmyk-item.fail {
+      border-color: var(--bad-border);
+      background: var(--bad-bg);
+    }
+
+    .cmyk-k {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .cmyk-v {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
     }
 
     .preview-box {
@@ -546,7 +606,64 @@
       color: var(--muted);
     }
 
-    /* 使用說明彈窗 */
+    .top12-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .top12-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 7px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-soft);
+      background: rgba(255, 250, 240, 0.78);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .top12-item.primary {
+      border-width: 2px;
+      border-color: var(--red-dark);
+      box-shadow: 0 0 0 1px rgba(185, 28, 28, 0.25);
+    }
+
+    .top12-item.match {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+    }
+
+    .top12-item.skip {
+      opacity: 0.5;
+    }
+
+    .top12-chip {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1px solid var(--border-dark);
+      flex-shrink: 0;
+    }
+
+    .top12-meta {
+      min-width: 0;
+      line-height: 1.25;
+    }
+
+    .top12-hex {
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .top12-cnt {
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -650,24 +767,21 @@
   <div class="app">
     <header>太陽之子識別</header>
 
-    <!-- 圖片顯示與縮放區 -->
     <div class="stage-wrap" id="stageWrap">
       <canvas id="stageCanvas"></canvas>
       <div class="stage-badge" id="stageBadge">雙指捏合縮放 · 可拖放圖片</div>
     </div>
 
-    <!-- 判定結果（圖片正下方） -->
     <div class="verdict-slot">
       <div id="verdictBox" class="verdict">
         <div>
           <div id="verdictText" class="verdict-title">不是太陽之子</div>
-          <div id="pixelMeta" class="verdict-sub">固定：逐像素 HSV 平均 · 黑線過濾 (V ≥ 100)</div>
+          <div id="pixelMeta" class="verdict-sub">已去黑線 · 前 12 HEX · 僅 H 19~23 且 V 100~250 可作主色</div>
         </div>
-        <div id="hexText" class="hex-badge">#000000</div>
+        <div id="hexText" class="hex-badge" title="點擊複製 HEX">#000000</div>
       </div>
     </div>
 
-    <!-- 縮放與模式工具列 -->
     <div class="zoom-bar" aria-label="縮放與模式工具列">
       <div class="zoom-group">
         <button id="modeBoxBtn" type="button" class="btn-tool active">框選紅框</button>
@@ -681,7 +795,18 @@
       </div>
     </div>
 
-    <!-- 四組紅色滑桿與微調按鈕 -->
+    <div class="bg-bar" aria-label="GitHub 背景圖片設定">
+      <input
+        id="bgInput"
+        type="text"
+        class="bg-input"
+        placeholder="輸入 GitHub 檔名（如 bg-map.jpg）或完整網址"
+        value="bg-map.jpg"
+      />
+      <button id="applyBgBtn" type="button" class="btn-tool">套用背景</button>
+      <button id="resetBgBtn" type="button" class="btn-tool">還原</button>
+    </div>
+
     <section class="controls">
       <div class="control-row">
         <div class="control-top">
@@ -707,7 +832,6 @@
         <input id="topSlider" type="range" min="0" max="95" value="31" class="red-slider" />
       </div>
 
-      <!-- 裁剪寬度 / 高度鎖定區塊 -->
       <div class="lock-panel">
         <div class="lock-header">
           <span class="lock-title" id="lockStatusText">🔒 框框寬度與高度已鎖定</span>
@@ -740,7 +864,6 @@
       </div>
     </section>
 
-    <!-- 隱藏檔案輸入框與操作按鈕列 -->
     <input id="fileInput" type="file" accept="image/*" style="display:none;" />
     <section class="actions">
       <button id="uploadBtn" type="button" class="btn-action btn-dark">重新上傳</button>
@@ -748,13 +871,12 @@
       <button id="calcBtn" type="button" class="btn-action btn-red">本地計算</button>
     </section>
 
-    <!-- 色彩詳細數值區 -->
     <section class="results">
       <div class="grid-2">
         <div class="panel">
-          <div class="panel-title">平均色彩色塊</div>
+          <div class="panel-title" id="swatchTitle">有效第一主色</div>
           <div class="swatch-row">
-            <div id="avgSwatch"></div>
+            <div id="avgSwatch" title="點擊複製 HEX"></div>
             <div id="rgbText" class="rgb-text">R: 0<br />G: 0<br />B: 0</div>
           </div>
         </div>
@@ -764,6 +886,16 @@
           <div class="preview-box">
             <canvas id="cropPreview" width="180" height="64"></canvas>
           </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">CMYK 辨識（Y 標準 46%~48%）</div>
+        <div class="cmyk-grid">
+          <div class="cmyk-item"><div class="cmyk-k">C</div><div id="cVal" class="cmyk-v">0%</div></div>
+          <div class="cmyk-item"><div class="cmyk-k">M</div><div id="mVal" class="cmyk-v">0%</div></div>
+          <div id="yItem" class="cmyk-item"><div class="cmyk-k">Y (46~48%)</div><div id="yVal" class="cmyk-v">0%</div></div>
+          <div class="cmyk-item"><div class="cmyk-k">K</div><div id="kVal" class="cmyk-v">0%</div></div>
         </div>
       </div>
 
@@ -784,10 +916,14 @@
           <div id="vRange" class="metric-range">標準 100~250</div>
         </div>
       </div>
+
+      <div class="panel">
+        <div class="panel-title" id="top12Title">前 12 多顏色（HEX 取色，點選複製）</div>
+        <div id="top12Grid" class="top12-grid"></div>
+      </div>
     </section>
   </div>
 
-  <!-- 使用說明彈窗 -->
   <div id="helpModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="modal-box">
       <div class="modal-header">
@@ -801,8 +937,8 @@
         <div><strong>1. 上傳圖片：</strong>點擊「重新上傳」選擇角色截圖，或直接將圖片拖放至上方深色區域。</div>
         <div><strong>2. 縮放與移動：</strong>支援手機雙指捏合縮放（1x～5x），也可使用「－ / ＋ / 重置縮放」。切換「移動圖片」可平移檢視細節，切換「框選紅框」可拖曳紅框，座標一律精準對應原始圖片像素。</div>
         <div><strong>3. 尺寸鎖定：</strong>預設已鎖定裁剪框寬度（4%）與高度（20px），避免誤觸；如需調整請先點擊「解鎖修改」。</div>
-        <div><strong>4. 固定演算法：</strong>固定採用「逐像素 HSV 平均」（OpenCV 尺度 H: 0–180、S/V: 0–255，色調採環狀 sin/cos 平均保留 1 位小數），並自動排除 V &lt; 100 暗部像素。</div>
-        <div><strong>5. 預設判定標準：</strong>H 在 19~23、S 在 79~125、V 在 100~250 之間顯示「他/她是太陽之子」。</div>
+        <div><strong>4. 去黑線與主色門檻：</strong>先排除黑線/暗部（V ≤ 35 或 R,G,B ≤ 15），再從前 12 HEX 中排除<strong>色調 H 不在 19~23</strong>與<strong>明度 V 不在 100~250</strong>的顏色，取第一個有效主色判定。</div>
+        <div><strong>5. 判定標準：</strong>有效第一主色同時符合 H 19~23、S 79~125、V 100~250 且 CMYK Y 46%~48%，即顯示「他/她是太陽之子」。</div>
       </div>
       <div class="modal-footer">
         <button id="confirmHelpBtn" type="button" class="btn-action btn-red" style="width:100%;">我知道了</button>
@@ -816,8 +952,13 @@
     (function () {
       'use strict';
 
-      // GitHub 預覽圖路徑（改成你倉庫裡實際的 .jpg 檔名，例如 'sample.jpg' 或 'assets/preview.jpg'）
       const PREVIEW_IMAGE_URL = 'princess.jpg';
+      const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/impig0093/Sunkid/main/';
+      const DEFAULT_BG_PATH = 'bg-map.jpg';
+      const BG_STORAGE_KEY = 'sunkid_github_bg_url';
+
+      const BLACK_MAX_RGB = 15;
+      const BLACK_FILTER_V = 35;
 
       const errBanner = document.getElementById('errBanner');
       function showErrorBanner(msg) {
@@ -832,8 +973,7 @@
         showErrorBanner('非同步錯誤：' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
       });
 
-      const BLACK_FILTER_V = 100;
-      const STD = { hMin: 19, hMax: 23, sMin: 79, sMax: 125, vMin: 100, vMax: 250 };
+      const STD = { hMin: 19, hMax: 23, sMin: 79, sMax: 125, vMin: 100, vMax: 250, yMin: 46, yMax: 48 };
 
       const stageWrap = document.getElementById('stageWrap');
       const canvas = document.getElementById('stageCanvas');
@@ -844,6 +984,9 @@
       const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
       const els = {
+        bgInput: document.getElementById('bgInput'),
+        applyBgBtn: document.getElementById('applyBgBtn'),
+        resetBgBtn: document.getElementById('resetBgBtn'),
         fileInput: document.getElementById('fileInput'),
         uploadBtn: document.getElementById('uploadBtn'),
         modeBoxBtn: document.getElementById('modeBoxBtn'),
@@ -871,8 +1014,14 @@
         verdictText: document.getElementById('verdictText'),
         pixelMeta: document.getElementById('pixelMeta'),
         hexText: document.getElementById('hexText'),
+        swatchTitle: document.getElementById('swatchTitle'),
         avgSwatch: document.getElementById('avgSwatch'),
         rgbText: document.getElementById('rgbText'),
+        cVal: document.getElementById('cVal'),
+        mVal: document.getElementById('mVal'),
+        yItem: document.getElementById('yItem'),
+        yVal: document.getElementById('yVal'),
+        kVal: document.getElementById('kVal'),
         hCard: document.getElementById('hCard'),
         sCard: document.getElementById('sCard'),
         vCard: document.getElementById('vCard'),
@@ -882,6 +1031,8 @@
         hRange: document.getElementById('hRange'),
         sRange: document.getElementById('sRange'),
         vRange: document.getElementById('vRange'),
+        top12Title: document.getElementById('top12Title'),
+        top12Grid: document.getElementById('top12Grid'),
         helpModal: document.getElementById('helpModal'),
         closeHelpBtn: document.getElementById('closeHelpBtn'),
         confirmHelpBtn: document.getElementById('confirmHelpBtn'),
@@ -904,7 +1055,8 @@
         lastX: 0,
         lastY: 0,
         pointers: new Map(),
-        pinchDist: 0
+        pinchDist: 0,
+        currentHex: '#000000'
       };
 
       let toastTimer = null;
@@ -915,6 +1067,58 @@
         toastTimer = setTimeout(function () {
           els.toast.classList.remove('show');
         }, 2200);
+      }
+
+      function normalizeGitHubImageUrl(input) {
+        const raw = (input || '').trim();
+        if (!raw) return GITHUB_RAW_BASE + DEFAULT_BG_PATH;
+        if (/^https?:\/\//i.test(raw)) {
+          const blobMatch = raw.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i);
+          if (blobMatch) {
+            return `https://raw.githubusercontent.com/${blobMatch[1]}/${blobMatch[2]}/${blobMatch[3]}`;
+          }
+          return raw;
+        }
+        return GITHUB_RAW_BASE + raw.replace(/^\/+/, '');
+      }
+
+      function applyBackgroundFromInput(rawInput, saveToStorage) {
+        const resolvedUrl = normalizeGitHubImageUrl(rawInput);
+        const probe = new Image();
+        probe.onload = function () {
+          document.body.style.background = `#2b2118 url("${resolvedUrl.replace(/"/g, '%22')}") center/cover no-repeat fixed`;
+          if (saveToStorage) {
+            try { localStorage.setItem(BG_STORAGE_KEY, rawInput.trim() || DEFAULT_BG_PATH); } catch (_) {}
+          }
+          showToast('已套用 GitHub 背景圖');
+        };
+        probe.onerror = function () {
+          showToast('背景圖載入失敗，請檢查檔名或網址');
+        };
+        probe.src = resolvedUrl;
+      }
+
+      function initBackground() {
+        let saved = '';
+        try { saved = localStorage.getItem(BG_STORAGE_KEY) || ''; } catch (_) {}
+        const initial = saved || DEFAULT_BG_PATH;
+        els.bgInput.value = initial;
+        if (saved) {
+          applyBackgroundFromInput(saved, false);
+        }
+      }
+
+      function copyHex(hex) {
+        if (!hex) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(hex).then(function () {
+            showToast('已複製 ' + hex);
+          }).catch(function () {
+            showToast('HEX：' + hex);
+          });
+        } else {
+          showToast('HEX：' + hex);
+        }
       }
 
       function getImgSize(img) {
@@ -1128,10 +1332,30 @@
         if (hDeg < 0) hDeg += 360;
 
         return {
-          h: hDeg / 2,
-          s: max === 0 ? 0 : (delta / max) * 255,
-          v: max * 255
+          h: Number((hDeg / 2).toFixed(1)),
+          s: Math.round(max === 0 ? 0 : (delta / max) * 255),
+          v: Math.round(max * 255)
         };
+      }
+
+      function rgbToCmyk(r, g, b) {
+        const rn = r / 255;
+        const gn = g / 255;
+        const bn = b / 255;
+        const k = 1 - Math.max(rn, gn, bn);
+        if (k >= 0.9999) {
+          return { c: 0, m: 0, y: 0, k: 100 };
+        }
+        return {
+          c: Math.round(((1 - rn - k) / (1 - k)) * 100),
+          m: Math.round(((1 - gn - k) / (1 - k)) * 100),
+          y: Math.round(((1 - bn - k) / (1 - k)) * 100),
+          k: Math.round(k * 100)
+        };
+      }
+
+      function isBlackLine(r, g, b, hsv) {
+        return (r <= BLACK_MAX_RGB && g <= BLACK_MAX_RGB && b <= BLACK_MAX_RGB) || (hsv && hsv.v <= BLACK_FILTER_V);
       }
 
       function drawCover(source, targetCtx, tw, th) {
@@ -1152,6 +1376,50 @@
         targetCtx.clearRect(0, 0, tw, th);
         targetCtx.imageSmoothingEnabled = false;
         targetCtx.drawImage(source, sx, sy, sWidth, sHeight, 0, 0, tw, th);
+      }
+
+      function renderTop12(top12, primaryHex) {
+        els.top12Title.textContent = `前 12 多顏色（已去黑線 · 共 ${top12.length} 種）`;
+        if (!top12.length) {
+          els.top12Grid.innerHTML = '<div class="top12-item"><div class="top12-meta"><div class="top12-hex">全為黑線</div></div></div>';
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        top12.forEach(function (item, idx) {
+          const isPrimary = !item.isExcluded && item.hex === primaryHex;
+          const card = document.createElement('div');
+          card.className = 'top12-item'
+            + (item.match ? ' match' : '')
+            + (isPrimary ? ' primary' : '')
+            + (item.isExcluded ? ' skip' : '');
+          const reason = !item.okH
+            ? '[色調 H 不在 19~23 略過] '
+            : (!item.okV ? '[明度 V 不在 100~250 略過] ' : '');
+          card.title = (isPrimary ? '[有效第一主色] ' : reason) + '點擊複製 ' + item.hex;
+          card.addEventListener('click', function () {
+            copyHex(item.hex);
+          });
+
+          const chip = document.createElement('div');
+          chip.className = 'top12-chip';
+          chip.style.backgroundColor = item.hex;
+
+          const meta = document.createElement('div');
+          meta.className = 'top12-meta';
+          let tag = '';
+          if (isPrimary) tag = ' · 主色';
+          else if (!item.okH) tag = ' · H略';
+          else if (!item.okV) tag = ' · V略';
+          meta.innerHTML = `<div class="top12-hex">#${idx + 1} ${item.hex}</div><div class="top12-cnt">${item.count} px${tag}</div>`;
+
+          card.appendChild(chip);
+          card.appendChild(meta);
+          frag.appendChild(card);
+        });
+
+        els.top12Grid.innerHTML = '';
+        els.top12Grid.appendChild(frag);
       }
 
       function computeCrop() {
@@ -1175,76 +1443,113 @@
           const data = offCtx.getImageData(0, 0, rw, rh).data;
           const total = rw * rh;
 
-          let sumR = 0, sumG = 0, sumB = 0;
-          let sumSin = 0, sumCos = 0, sumS = 0, sumV = 0;
+          const colorMap = new Map();
           let kept = 0;
-
-          let allR = 0, allG = 0, allB = 0;
-          let allSin = 0, allCos = 0, allS = 0, allV = 0;
 
           for (let i = 0; i < data.length; i += 4) {
             const r = data[i];
             const g = data[i + 1];
             const b = data[i + 2];
             const hsv = rgbToOpenCvHsv(r, g, b);
-            const rad = (hsv.h / 180) * Math.PI * 2;
-            const sRad = Math.sin(rad);
-            const cRad = Math.cos(rad);
 
-            allR += r; allG += g; allB += b;
-            allSin += sRad; allCos += cRad; allS += hsv.s; allV += hsv.v;
-
-            if (hsv.v < BLACK_FILTER_V) continue;
-
+            if (isBlackLine(r, g, b, hsv)) continue;
             kept++;
-            sumR += r; sumG += g; sumB += b;
-            sumSin += sRad; sumCos += cRad; sumS += hsv.s; sumV += hsv.v;
+
+            const hex = '#' + [r, g, b].map(function (v) {
+              return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0').toUpperCase();
+            }).join('');
+
+            let entry = colorMap.get(hex);
+            if (!entry) {
+              const cmyk = rgbToCmyk(r, g, b);
+              const okH = hsv.h >= STD.hMin && hsv.h <= STD.hMax;
+              const okS = hsv.s >= STD.sMin && hsv.s <= STD.sMax;
+              const okV = hsv.v >= STD.vMin && hsv.v <= STD.vMax;
+              const okY = cmyk.y >= STD.yMin && cmyk.y <= STD.yMax;
+              const isExcluded = !okH || !okV;
+              entry = {
+                hex: hex,
+                r: r,
+                g: g,
+                b: b,
+                hsv: hsv,
+                cmyk: cmyk,
+                isExcluded: isExcluded,
+                okH: okH,
+                okS: okS,
+                okV: okV,
+                okY: okY,
+                match: !isExcluded && okH && okS && okV && okY,
+                count: 1
+              };
+              colorMap.set(hex, entry);
+            } else {
+              entry.count++;
+            }
           }
 
-          const usedFiltered = kept > 0;
-          const count = usedFiltered ? kept : total;
+          const top12 = Array.from(colorMap.values())
+            .sort(function (a, b) { return b.count - a.count; })
+            .slice(0, 12);
 
-          const avgR = Math.round((usedFiltered ? sumR : allR) / count);
-          const avgG = Math.round((usedFiltered ? sumG : allG) / count);
-          const avgB = Math.round((usedFiltered ? sumB : allB) / count);
+          const validTop12 = top12.filter(function (item) { return !item.isExcluded; });
+          const hasValid = validTop12.length > 0;
+          const primary = hasValid ? validTop12[0] : (top12[0] || null);
+          const isSunChild = Boolean(hasValid && primary && primary.match);
 
-          let avgH = (Math.atan2((usedFiltered ? sumSin : allSin) / count, (usedFiltered ? sumCos : allCos) / count) / (Math.PI * 2)) * 180;
-          if (avgH < 0) avgH += 180;
-          const avgHNum = Number(avgH.toFixed(1));
-          const avgS = Math.round((usedFiltered ? sumS : allS) / count);
-          const avgV = Math.round((usedFiltered ? sumV : allV) / count);
+          els.swatchTitle.textContent = hasValid ? '有效第一主色' : '第 1 主色（無有效色）';
 
-          const hex = '#' + [avgR, avgG, avgB].map(function (v) {
-            return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0').toUpperCase();
-          }).join('');
+          if (primary) {
+            state.currentHex = primary.hex;
+            els.avgSwatch.style.backgroundColor = primary.hex;
+            els.hexText.textContent = primary.hex;
+            els.rgbText.innerHTML = `R: ${primary.r}<br />G: ${primary.g}<br />B: ${primary.b}`;
 
-          els.avgSwatch.style.backgroundColor = hex;
-          els.hexText.textContent = hex;
-          els.rgbText.innerHTML = `R: ${avgR}<br />G: ${avgG}<br />B: ${avgB}`;
+            els.cVal.textContent = primary.cmyk.c + '%';
+            els.mVal.textContent = primary.cmyk.m + '%';
+            els.yVal.textContent = primary.cmyk.y + '%';
+            els.kVal.textContent = primary.cmyk.k + '%';
 
-          const keepPct = Math.round((count / total) * 100);
-          els.pixelMeta.textContent = usedFiltered
-            ? `保留 ${keepPct}% 像素 (${kept}/${total}) · 黑線過濾 V≥100`
-            : `全部像素過暗，已退回全部 ${total} 像素計算`;
+            els.hVal.textContent = primary.hsv.h.toFixed(1);
+            els.sVal.textContent = String(primary.hsv.s);
+            els.vVal.textContent = String(primary.hsv.v);
 
-          const okH = avgHNum >= STD.hMin && avgHNum <= STD.hMax;
-          const okS = avgS >= STD.sMin && avgS <= STD.sMax;
-          const okV = avgV >= STD.vMin && avgV <= STD.vMax;
-          const isSunChild = okH && okS && okV;
+            els.hCard.classList.toggle('pass', hasValid && primary.okH);
+            els.sCard.classList.toggle('pass', hasValid && primary.okS);
+            els.vCard.classList.toggle('pass', hasValid && primary.okV);
+            els.yItem.classList.toggle('pass', hasValid && primary.okY);
+            els.yItem.classList.toggle('fail', !(hasValid && primary.okY));
+          } else {
+            state.currentHex = '#000000';
+            els.avgSwatch.style.backgroundColor = '#1a130c';
+            els.hexText.textContent = '#000000';
+            els.rgbText.innerHTML = 'R: 0<br />G: 0<br />B: 0';
+            els.cVal.textContent = '0%';
+            els.mVal.textContent = '0%';
+            els.yVal.textContent = '0%';
+            els.kVal.textContent = '0%';
+            els.hVal.textContent = '0.0';
+            els.sVal.textContent = '0';
+            els.vVal.textContent = '0';
+            els.hCard.classList.remove('pass');
+            els.sCard.classList.remove('pass');
+            els.vCard.classList.remove('pass');
+            els.yItem.classList.remove('pass');
+            els.yItem.classList.add('fail');
+          }
 
-          els.hVal.textContent = avgHNum.toFixed(1);
-          els.sVal.textContent = String(avgS);
-          els.vVal.textContent = String(avgV);
+          if (!hasValid) {
+            els.pixelMeta.textContent = `無符合 H/V 主色 · 去黑線後 (${kept}/${total}px)`;
+          } else {
+            els.pixelMeta.textContent = isSunChild
+              ? `主色 ${primary.hex} 符合 · 去黑線後 (${kept}/${total}px)`
+              : `主色 ${primary.hex} 未符 · 去黑線後 (${kept}/${total}px)`;
+          }
 
-          els.hRange.textContent = `標準 ${STD.hMin}~${STD.hMax}`;
-          els.sRange.textContent = `標準 ${STD.sMin}~${STD.sMax}`;
-          els.vRange.textContent = `標準 ${STD.vMin}~${STD.vMax}`;
-
-          els.hCard.classList.toggle('pass', okH);
-          els.sCard.classList.toggle('pass', okS);
-          els.vCard.classList.toggle('pass', okV);
           els.verdictBox.classList.toggle('ok', isSunChild);
           els.verdictText.textContent = isSunChild ? '他/她是太陽之子' : '不是太陽之子';
+
+          renderTop12(top12, hasValid && primary ? primary.hex : '');
         } catch (err) {
           showErrorBanner('計算失敗：' + (err && err.message ? err.message : String(err)));
         }
@@ -1281,6 +1586,30 @@
         };
         reader.readAsDataURL(file);
       }
+
+      els.applyBgBtn.addEventListener('click', function () {
+        applyBackgroundFromInput(els.bgInput.value, true);
+      });
+
+      els.bgInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          applyBackgroundFromInput(els.bgInput.value, true);
+        }
+      });
+
+      els.resetBgBtn.addEventListener('click', function () {
+        els.bgInput.value = DEFAULT_BG_PATH;
+        try { localStorage.removeItem(BG_STORAGE_KEY); } catch (_) {}
+        document.body.style.background = `#2b2118 url('${DEFAULT_BG_PATH}') center/cover no-repeat fixed`;
+        showToast('已還原預設背景');
+      });
+
+      els.hexText.addEventListener('click', function () {
+        copyHex(state.currentHex);
+      });
+      els.avgSwatch.addEventListener('click', function () {
+        copyHex(state.currentHex);
+      });
 
       els.toggleSizeLockBtn.addEventListener('click', function () {
         state.sizeLocked = !state.sizeLocked;
@@ -1454,7 +1783,7 @@
 
       els.calcBtn.addEventListener('click', function () {
         computeCrop();
-        showToast('已完成本地 HSV 計算');
+        showToast('已完成去黑線與 H/V 主色判定');
       });
 
       function openHelp() { els.helpModal.classList.add('open'); }
@@ -1468,6 +1797,7 @@
 
       window.addEventListener('resize', resizeCanvas);
 
+      initBackground();
       applySizeLockUI();
       syncControls();
       resizeCanvas();

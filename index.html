@@ -22,6 +22,9 @@
       --bad-bg: transparent;
       --bad-border: #ff6b6b;
       --bad-text: #ffb4b4;
+      --warn-bg: transparent;
+      --warn-border: #fbbf24;
+      --warn-text: #fde68a;
     }
 
     * {
@@ -145,6 +148,11 @@
       background: transparent;
     }
 
+    .verdict.warn {
+      border-color: var(--warn-border);
+      background: transparent;
+    }
+
     .verdict-title-row {
       display: flex;
       align-items: center;
@@ -170,6 +178,10 @@
 
     .verdict.ok .verdict-title {
       color: var(--ok-text);
+    }
+
+    .verdict.warn .verdict-title {
+      color: var(--warn-text);
     }
 
     .verdict-sub {
@@ -917,7 +929,7 @@
         <div><strong>2. 縮放與移動：</strong>支援手機雙指捏合縮放（1x～5x），也可使用「－ / ＋ / 重置縮放」。切換「移動圖片」可平移檢視細節，切換「框選紅框」可拖曳紅框，座標一律精準對應原始圖片像素。</div>
         <div><strong>3. 尺寸鎖定：</strong>預設已鎖定裁剪框寬度（4%）與高度（20px），避免誤觸；如需調整請先點擊「解鎖修改」。</div>
         <div><strong>4. 去黑線與主色門檻：</strong>先排除黑線/暗部（V ≤ 35 或 R,G,B ≤ 15），再從前 12 HEX 中排除<strong>色調 H 不在 19~23</strong>與<strong>明度 V 不在 100~250</strong>的顏色，取第一個有效主色判定。</div>
-        <div><strong>5. 判定標準：</strong>有效第一主色同時符合 H 19~23、S 79~125、V 100~250 且 CMYK Y 46%~48%，即顯示「他/她是太陽之子」。</div>
+        <div><strong>5. 判定標準：</strong>有效第一主色同時符合 H 19~23、S 79~125、V 100~250 且 CMYK Y 46%~48%，即顯示「他/她是太陽之子」；若 CMYK Y 值不在 46~48、56~58、70~72 範圍內，則顯示「這裡檢測不了，換個位置試試吧～」。</div>
       </div>
       <div class="modal-footer">
         <button id="confirmHelpBtn" type="button" class="btn-action btn-red" style="width:100%;">我知道了</button>
@@ -949,6 +961,10 @@
       });
 
       const STD = { hMin: 19, hMax: 23, sMin: 79, sMax: 125, vMin: 100, vMax: 250, yMin: 46, yMax: 48 };
+
+      function isDetectableY(y) {
+        return (y >= 46 && y <= 48) || (y >= 56 && y <= 58) || (y >= 70 && y <= 72);
+      }
 
       const stageWrap = document.getElementById('stageWrap');
       const canvas = document.getElementById('stageCanvas');
@@ -1421,7 +1437,8 @@
           const validTop12 = top12.filter(function (item) { return !item.isExcluded; });
           const hasValid = validTop12.length > 0;
           const primary = hasValid ? validTop12[0] : (top12[0] || null);
-          const isSunChild = Boolean(hasValid && primary && primary.match);
+          const isYOutOfRange = !primary || !isDetectableY(primary.cmyk.y);
+          const isSunChild = Boolean(!isYOutOfRange && hasValid && primary && primary.match);
 
           els.swatchTitle.textContent = hasValid ? '有效第一主色' : '第 1 主色（無有效色）';
 
@@ -1464,18 +1481,28 @@
             els.yItem.classList.add('fail');
           }
 
-          if (!hasValid) {
-            els.pixelMeta.textContent = `無符合 H/V 主色 · 去黑線後 (${kept}/${total}px)`;
+          if (isYOutOfRange) {
+            const yText = primary ? primary.cmyk.y + '%' : '無';
+            els.pixelMeta.textContent = `Y 值 ${yText} 不在 46~48 / 56~58 / 70~72 · 去黑線後 (${kept}/${total}px)`;
+            els.verdictBox.classList.remove('ok');
+            els.verdictBox.classList.add('warn');
+            els.verdictText.textContent = '這裡檢測不了，換個位置試試吧～';
+            els.verdictIcon.src = 'wrong.png';
+            els.verdictIcon.alt = '無法檢測';
           } else {
-            els.pixelMeta.textContent = isSunChild
-              ? `主色 ${primary.hex} 符合 · 去黑線後 (${kept}/${total}px)`
-              : `主色 ${primary.hex} 未符 · 去黑線後 (${kept}/${total}px)`;
+            els.verdictBox.classList.remove('warn');
+            if (!hasValid) {
+              els.pixelMeta.textContent = `無符合 H/V 主色 · 去黑線後 (${kept}/${total}px)`;
+            } else {
+              els.pixelMeta.textContent = isSunChild
+                ? `主色 ${primary.hex} 符合 · 去黑線後 (${kept}/${total}px)`
+                : `主色 ${primary.hex} 未符 · 去黑線後 (${kept}/${total}px)`;
+            }
+            els.verdictBox.classList.toggle('ok', isSunChild);
+            els.verdictText.textContent = isSunChild ? '他/她是太陽之子' : '不是太陽之子';
+            els.verdictIcon.src = isSunChild ? 'right.png' : 'wrong.png';
+            els.verdictIcon.alt = isSunChild ? '符合太陽之子' : '不是太陽之子';
           }
-
-          els.verdictBox.classList.toggle('ok', isSunChild);
-          els.verdictText.textContent = isSunChild ? '他/她是太陽之子' : '不是太陽之子';
-          els.verdictIcon.src = isSunChild ? 'right.png' : 'wrong.png';
-          els.verdictIcon.alt = isSunChild ? '符合太陽之子' : '不是太陽之子';
 
           renderTop12(top12, hasValid && primary ? primary.hex : '');
         } catch (err) {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>傳家寶計算（自選4職極限版・已校準）</title>
+    <title>極限傳家寶計算</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,19 +41,41 @@
             background-color: #0f172a;
             color: #f8fafc;
         }
+        .bgm-btn {
+            border: 1.5px solid rgba(235, 198, 134, 0.55);
+            background: rgba(24, 17, 11, 0.55);
+            color: #fff7e6;
+            border-radius: 9999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(6px);
+        }
+        .bgm-btn:active {
+            transform: scale(0.95);
+        }
     </style>
 </head>
 <body class="text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white text-shadow">
+    <audio id="bgm" src="./bgm.mp3" loop preload="auto" autoplay playsinline></audio>
+
     <header class="sticky top-0 z-30 bg-slate-900/25 backdrop-blur-md border-b border-white/15">
         <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500/80 to-indigo-600/80 flex items-center justify-center shadow-lg shadow-blue-900/30 text-lg shrink-0 backdrop-blur-sm border border-white/20">🛡️</div>
                 <div>
-                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">傳家寶計算（自選4職極限版）</h1>
-                    <p class="text-[11px] text-slate-200">優化分配規則（餘數歸最高成長） • 自由挑選最多 4 職 • 極限最佳路線計算</p>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">極限傳家寶計算</h1>
                 </div>
             </div>
-            <button id="btnResetAll" type="button" class="text-xs font-medium text-white bg-slate-900/40 hover:bg-slate-800/60 border border-white/25 px-3 py-1.5 rounded-lg transition shrink-0 backdrop-blur-sm">重設全部</button>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="bgmBtn" type="button" class="bgm-btn" aria-pressed="false" title="背景音樂開關">🔇 關</button>
+                <button id="btnResetAll" type="button" class="text-xs font-medium text-white bg-slate-900/40 hover:bg-slate-800/60 border border-white/25 px-3 py-1.5 rounded-lg transition backdrop-blur-sm">重設全部</button>
+            </div>
         </div>
     </header>
 
@@ -105,7 +127,7 @@
             <div class="bg-slate-950/25 border border-white/15 rounded-xl p-4 space-y-3 backdrop-blur-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <span class="text-sm font-bold text-white">職業方向（自行勾選，最多 4 職）</span>
+                        <span class="text-sm font-bold text-white">職業方向（必選至少 1 職，最多 4 職）</span>
                         <span id="selectedJobCountBadge" class="ml-2 text-[11px] font-mono bg-blue-500/30 text-blue-100 border border-blue-400/40 px-2 py-0.5 rounded-full">已選 0 / 4</span>
                     </div>
                     <div class="flex items-center gap-2">
@@ -113,12 +135,12 @@
                         <button type="button" id="btnClearSelectedJobs" class="text-[11px] bg-slate-900/40 hover:bg-rose-900/60 text-slate-100 hover:text-rose-100 border border-white/25 px-2.5 py-1 rounded-lg transition">清除勾選</button>
                     </div>
                 </div>
-                <div id="selectedJobsDisplay" class="text-xs text-blue-200 bg-slate-950/30 border border-white/15 rounded-lg px-3 py-2 min-h-[34px] flex items-center">尚未勾選任何職業</div>
+                <div id="selectedJobsDisplay" class="text-xs text-rose-200 bg-slate-950/30 border border-rose-400/35 rounded-lg px-3 py-2 min-h-[34px] flex items-center">尚未勾選任何職業（請至少選擇 1 個職業才能計算）</div>
                 <div id="selectableJobTags" class="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto pt-0.5"></div>
             </div>
 
             <div class="flex items-center gap-2.5 pt-1">
-                <button type="button" id="btnOptimize" class="flex-1 h-11 bg-blue-600/80 hover:bg-blue-500/90 active:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-900/30 transition flex items-center justify-center gap-1.5 backdrop-blur-sm border border-blue-400/40">⚡ 計算最佳屬性練法</button>
+                <button type="button" id="btnOptimize" disabled class="flex-1 h-11 bg-slate-700/60 text-slate-300 text-sm font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 backdrop-blur-sm border border-white/15 cursor-not-allowed">🔒 請先選擇至少 1 個職業</button>
                 <button type="button" id="btnResetStats" class="px-4 h-11 bg-slate-900/40 hover:bg-slate-800/60 text-white border border-white/25 text-xs font-semibold rounded-xl transition backdrop-blur-sm">六圍歸零</button>
             </div>
         </section>
@@ -264,8 +286,71 @@
         });
         let filteredJobs = [...ALL_JOBS], selectedJobs = [];
         let lastBestRoute = null;
+        let bgmMutedByUser = false;
+
+        function initBgm() {
+            const bgm = document.getElementById('bgm');
+            const bgmBtn = document.getElementById('bgmBtn');
+            if (!bgm || !bgmBtn) return;
+
+            function updateBgmUI() {
+                const isPlaying = !bgm.paused;
+                bgmBtn.textContent = isPlaying ? '🔊 開' : '🔇 關';
+                bgmBtn.setAttribute('aria-pressed', String(isPlaying));
+            }
+            function removeListeners() {
+                document.removeEventListener('pointerdown', onFirstInteract);
+                document.removeEventListener('touchstart', onFirstInteract);
+                document.removeEventListener('click', onFirstInteract);
+            }
+            function tryAutoPlay() {
+                if (bgmMutedByUser) return;
+                const p = bgm.play();
+                if (p && typeof p.then === 'function') {
+                    p.then(() => { updateBgmUI(); removeListeners(); }).catch(updateBgmUI);
+                }
+            }
+            function onFirstInteract() {
+                if (!bgmMutedByUser && bgm.paused) tryAutoPlay();
+            }
+
+            bgm.volume = 0.4;
+            bgm.addEventListener('play', updateBgmUI);
+            bgm.addEventListener('pause', updateBgmUI);
+            bgmBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (bgm.paused) {
+                    bgmMutedByUser = false;
+                    bgm.play().then(() => { updateBgmUI(); removeListeners(); }).catch(() => showToast('找不到 bgm.mp3 或瀏覽器阻擋播放'));
+                } else {
+                    bgmMutedByUser = true;
+                    bgm.pause();
+                    updateBgmUI();
+                }
+            });
+
+            document.addEventListener('pointerdown', onFirstInteract, { passive: true });
+            document.addEventListener('touchstart', onFirstInteract, { passive: true });
+            document.addEventListener('click', onFirstInteract, { passive: true });
+            tryAutoPlay();
+        }
+
+        function updateOptimizeButtonState() {
+            const btn = document.getElementById('btnOptimize');
+            const hasJob = selectedJobs.length >= 1;
+            btn.disabled = !hasJob;
+            if (hasJob) {
+                btn.className = 'flex-1 h-11 bg-blue-600/80 hover:bg-blue-500/90 active:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-900/30 transition flex items-center justify-center gap-1.5 backdrop-blur-sm border border-blue-400/40 cursor-pointer';
+                btn.textContent = '⚡ 計算最佳屬性練法';
+            } else {
+                btn.className = 'flex-1 h-11 bg-slate-700/60 text-slate-300 text-sm font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 backdrop-blur-sm border border-white/15 cursor-not-allowed';
+                btn.textContent = '🔒 請先選擇至少 1 個職業';
+                document.getElementById('optimizerResultWrap').classList.add('hidden');
+            }
+        }
 
         function init() {
+            initBgm();
             const wSel = document.getElementById('weaponFilter');
             Object.keys(WEAPON_JOBS).forEach(w => { const o = document.createElement('option'); o.value = w; o.textContent = w; wSel.appendChild(o); });
             const aSel = document.getElementById('armorFilter');
@@ -282,7 +367,6 @@
             document.getElementById('btnAutoPickTop4').addEventListener('click', autoPickTop4);
             document.getElementById('btnClearSelectedJobs').addEventListener('click', () => { selectedJobs = []; renderSelectableJobs(); });
             updateEquipFilter();
-            autoPickTop4(true);
         }
 
         function showToast(msg) {
@@ -305,7 +389,8 @@
             document.getElementById('armorFilter').value = 'ALL';
             document.getElementById('sproutMaxLevel').value = '10';
             document.getElementById('sproutMaxLevelDisplay').textContent = '10';
-            updateEquipFilter(); autoPickTop4(true);
+            selectedJobs = [];
+            updateEquipFilter();
         }
         function getCharBaseStats() {
             const b = {};
@@ -337,7 +422,14 @@
         function renderSelectableJobs() {
             document.getElementById('selectedJobCountBadge').textContent = `已選 ${selectedJobs.length} / 4`;
             const d = document.getElementById('selectedJobsDisplay');
-            d.textContent = selectedJobs.length ? selectedJobs.join('、') : '尚未勾選任何職業';
+            if (selectedJobs.length) {
+                d.textContent = selectedJobs.join('、');
+                d.className = 'text-xs text-blue-200 bg-slate-950/30 border border-white/15 rounded-lg px-3 py-2 min-h-[34px] flex items-center';
+            } else {
+                d.textContent = '尚未勾選任何職業（請至少選擇 1 個職業才能計算）';
+                d.className = 'text-xs text-rose-200 bg-slate-950/30 border border-rose-400/35 rounded-lg px-3 py-2 min-h-[34px] flex items-center';
+            }
+            updateOptimizeButtonState();
             const container = document.getElementById('selectableJobTags');
             if (!filteredJobs.length) {
                 container.innerHTML = '<span class="text-xs text-rose-300">無同時符合此武器與防具條件的職業</span>';
@@ -375,7 +467,10 @@
             return { pts, top3Keys: top3.map(t => t.key) };
         }
         function runExtremeOptimizer() {
-            if (!selectedJobs.length) return showToast('請先勾選 1～4 種職業');
+            if (selectedJobs.length < 1) {
+                document.getElementById('optimizerResultWrap').classList.add('hidden');
+                return showToast('請先至少選擇 1 個職業才能開始計算');
+            }
             const target = document.getElementById('optimizeTargetStat').value;
             const heirloomLv = Math.max(1, Math.min(60, parseInt(document.getElementById('heirloomLevel').value, 10) || 60));
             const maxSproutLv = Math.max(1, Math.min(60, parseInt(document.getElementById('sproutMaxLevel').value, 10) || 10));

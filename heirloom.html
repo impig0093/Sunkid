@@ -471,10 +471,27 @@
             const wVal = document.getElementById('weaponFilter').value, base = getCharBaseStats();
             const candidates = []; let bestScore = -1;
             const evalRoute = (route) => {
-                const tot = { str:0,dex:0,agi:0,vit:0,per:0,wil:0 }; let lvSum = 0;
-                route.forEach(r => { const g = JOB_GROWTH[r.job]; STAT_KEYS.forEach(k => tot[k] += (base[k] + g[k]) * r.levels); lvSum += r.levels; });
+                const tot = { str:0,dex:0,agi:0,vit:0,per:0,wil:0 };
+                let lvSum = 0;
+                route.forEach(r => {
+                    const g = JOB_GROWTH[r.job];
+                    STAT_KEYS.forEach(k => {
+                        const perLv = Math.max(0, base[k] + g[k]);
+                        tot[k] += perLv * r.levels;
+                    });
+                    lvSum += r.levels;
+                });
                 const { pts, top3Keys } = computeHeirloomPoints(tot, heirloomLv);
-                return { route, routeText: route.map(r => `${r.job}${r.levels}級`).join('+'), lvSum, jobCount: route.length, pts, top3Keys, targetPts: pts[target], sig: top3Keys.map(k => `${k}:${pts[k]}`).join('|') };
+                return {
+                    route,
+                    routeText: route.map(r => `${r.job}${r.levels}級`).join('+'),
+                    lvSum,
+                    jobCount: route.length,
+                    pts,
+                    top3Keys,
+                    targetPts: pts[target],
+                    sig: top3Keys.map(k => `${k}:${pts[k]}`).join('|')
+                };
             };
             const consider = (res) => { if (res.targetPts > bestScore) { bestScore = res.targetPts; candidates.length = 0; candidates.push(res); } else if (res.targetPts === bestScore) candidates.push(res); };
             const n = selectedJobs.length, step4 = maxSproutLv > 14 ? Math.max(2, Math.floor(maxSproutLv / 6)) : 1, step3 = maxSproutLv > 20 ? Math.max(2, Math.floor(maxSproutLv / 10)) : 1;

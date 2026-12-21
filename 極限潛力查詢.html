@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>極限潛力查詢</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #1e293b;
+      background-image: url('bg-map.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 柔化背景並確保前景文字可讀性 */
+    .bg-overlay {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.35) 100%);
+    }
+
+    /* 自訂音量滑桿樣式 */
+    input[type='range'].bgm-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.55);
+      outline: none;
+    }
+    input[type='range'].bgm-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #3b82f6;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- 背景音樂元素（支援相對路徑與 GitHub Pages） -->
+  <audio id="bgm-audio" src="bgm.mp3" loop preload="auto"></audio>
+
+  <div class="bg-overlay min-h-screen pb-10">
+    <main class="max-w-md mx-auto px-3 pt-4 space-y-3">
+      <!-- 頂部標題與音樂控制 -->
+      <header class="flex items-start justify-between gap-2 pb-1">
+        <div class="flex-1 min-w-0">
+          <h1 class="text-xl font-bold tracking-wide text-white drop-shadow">極限潛力查詢</h1>
+          <p class="text-xs text-slate-100/90 mt-0.5 drop-shadow">《諸神皇冠》覺醒後極限成長・預設 21–30 級神像</p>
+        </div>
+
+        <!-- 精巧音樂開關與音量滑桿 -->
+        <div class="flex flex-col items-end gap-1.5 shrink-0">
+          <button
+            type="button"
+            id="bgm-toggle"
+            aria-label="背景音樂開關"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/75 backdrop-blur-md border border-white/60 shadow text-xs font-semibold text-slate-700 active:scale-95 transition cursor-pointer"
+          >
+            <svg id="bgm-icon-on" class="w-4 h-4 text-blue-600 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+            </svg>
+            <svg id="bgm-icon-off" class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+            </svg>
+            <span id="bgm-status-text">音樂關</span>
+          </button>
+          <div class="flex items-center gap-1.5 px-2 py-1 rounded-full bg-white/60 backdrop-blur-md border border-white/50 shadow-sm">
+            <span class="text-[10px] font-medium text-slate-700">音量</span>
+            <input id="bgm-volume" type="range" min="0" max="1" step="0.05" value="0.5" class="bgm-slider w-16" />
+          </div>
+        </div>
+      </header>
+
+      <!-- 卡片 1：血統數量與種族選擇（最多 3 血脈） -->
+      <section class="bg-white/75 backdrop-blur-md border border-white/50 rounded-2xl p-3.5 shadow-lg space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">血統數量</span>
+          <span class="text-[11px] text-slate-600">混血最低 10%・總和 100%</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2" id="blood-mode-group">
+          <button type="button" data-count="1" class="mode-btn py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer">純血</button>
+          <button type="button" data-count="2" class="mode-btn py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer">2血脈</button>
+          <button type="button" data-count="3" class="mode-btn py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer">3血脈</button>
+        </div>
+        <div id="blood-slots" class="space-y-2"></div>
+      </section>
+
+      <!-- 卡片 2：神子之技與神特1 / 神特2 -->
+      <section class="bg-white/75 backdrop-blur-md border border-white/50 rounded-2xl p-3.5 shadow-lg space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-700 shrink-0">神子之技與神特</span>
+          <span id="god-race-hint" class="text-[11px] text-blue-700 font-medium text-right leading-tight"></span>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <label for="god-skill-select" class="text-xs font-semibold text-slate-700 w-14 shrink-0">神子之技</label>
+            <select id="god-skill-select" class="flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+          </div>
+          <div id="god-skill-bonus" class="text-[11px] text-blue-700 pl-16 min-h-[14px]"></div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <label for="god-trait1-select" class="text-xs font-semibold text-slate-700 w-14 shrink-0">神特1</label>
+            <select id="god-trait1-select" class="flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-white/40 disabled:text-slate-400"></select>
+          </div>
+          <div id="god-trait1-bonus" class="text-[11px] text-emerald-700 pl-16 min-h-[14px]"></div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <label for="god-trait2-select" class="text-xs font-semibold text-slate-700 w-14 shrink-0">神特2</label>
+            <select id="god-trait2-select" class="flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-white/40 disabled:text-slate-400"></select>
+          </div>
+          <div id="god-trait2-bonus" class="text-[11px] text-emerald-700 pl-16 min-h-[14px]"></div>
+        </div>
+
+        <div id="god-total-bonus" class="rounded-xl bg-blue-50/80 border border-blue-200/70 px-3 py-2 text-xs text-blue-800 font-medium">
+          目前神子之技與神特總加成：無
+        </div>
+      </section>
+
+      <!-- 卡片 3：神像突破等級（預設 21–30 級） -->
+      <section class="bg-white/75 backdrop-blur-md border border-white/50 rounded-2xl p-3.5 shadow-lg space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">神像突破等級</span>
+          <span class="text-[11px] text-slate-600">點擊循環切換</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2" id="statue-buttons"></div>
+      </section>
+
+      <!-- 卡片 4：性別與 1:1 透明底六維雷達圖（已移除下方統計卡片） -->
+      <section class="bg-white/65 backdrop-blur-md border border-white/50 rounded-2xl p-3.5 shadow-lg space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-bold text-slate-800">六維極限潛力</span>
+          <div class="inline-flex rounded-xl overflow-hidden border border-blue-500">
+            <button type="button" id="btn-male" class="px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer">男</button>
+            <button type="button" id="btn-female" class="px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer">女</button>
+          </div>
+        </div>
+
+        <!-- 1:1 正方形容器確保手機直向維持正六邊形，Canvas 完全透明 -->
+        <div class="w-full aspect-square max-w-[380px] mx-auto">
+          <canvas id="radar-canvas" class="w-full h-full block bg-transparent"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 六維屬性與雷達圖方位設定
+      // =====================================================================
+      const STATS = [
+        { key: 'str', label: '力', femaleOffset: -0.1, statue: 'palo',   angleDeg: -120, labelDx: 0,   labelDy: -28 },
+        { key: 'vit', label: '體', femaleOffset: -0.1, statue: 'palo',   angleDeg: -60,  labelDx: 16,  labelDy: -18 },
+        { key: 'per', label: '感', femaleOffset: 0.1,  statue: 'senan',  angleDeg: 0,    labelDx: 28,  labelDy: 0 },
+        { key: 'wil', label: '意', femaleOffset: -0.1, statue: 'senan',  angleDeg: 60,   labelDx: 16,  labelDy: 24 },
+        { key: 'agi', label: '敏', femaleOffset: 0.1,  statue: 'koneta', angleDeg: 120,  labelDx: -16, labelDy: 24 },
+        { key: 'dex', label: '技', femaleOffset: 0.1,  statue: 'koneta', angleDeg: 180,  labelDx: -28, labelDy: 0 }
+      ];
+
+      // 神像突破等級（預設 21-30 級 +0.10）
+      const STATUE_LEVELS = [
+        { id: '0-10',  label: '無或1-10級', bonus: 0.00 },
+        { id: '11-20', label: '11-20級',    bonus: 0.05 },
+        { id: '21-30', label: '21-30級',    bonus: 0.10 }
+      ];
+
+      // =====================================================================
+      // 2. 16 個種族基準數據（男性 1-10 級神像極限面板）
+      // =====================================================================
+      const RACES = {
+        '塞寧王族':     { str: 1.0, vit: 0.8, per: 0.3, wil: 0.3, agi: 0.5, dex: 1.0 },
+        '希爾王族':     { str: 0.7, vit: 1.1, per: 0.3, wil: 0.3, agi: 0.3, dex: 0.9 },
+        '佩爾弗因王族': { str: 0.9, vit: 0.5, per: 0.7, wil: 0.3, agi: 0.3, dex: 1.2 },
+        '切瓦利王族':   { str: 1.1, vit: 0.9, per: 0.3, wil: 0.3, agi: 0.3, dex: 0.7 },
+        '弗萊德里王族': { str: 1.0, vit: 1.2, per: 0.3, wil: 0.3, agi: 0.3, dex: 0.5 },
+        '法拉希爾血裔': { str: 0.5, vit: 0.3, per: 0.6, wil: 0.3, agi: 0.9, dex: 1.1 },
+        '古特雅爾':     { str: 1.2, vit: 0.7, per: 0.3, wil: 0.5, agi: 0.9, dex: 0.3 },
+        '瑪夏貴冑':     { str: 0.8, vit: 1.0, per: 0.3, wil: 1.2, agi: 0.3, dex: 0.3 },
+        '瑞格王室':     { str: 0.3, vit: 0.7, per: 0.3, wil: 0.6, agi: 1.0, dex: 1.0 },
+        '瓦諾遺族':     { str: 0.3, vit: 0.5, per: 0.8, wil: 1.0, agi: 0.3, dex: 0.8 },
+        '祖扎爾達':     { str: 0.3, vit: 0.8, per: 0.3, wil: 0.3, agi: 1.2, dex: 0.7 },
+        '薩尼德罕':     { str: 0.9, vit: 0.8, per: 0.3, wil: 0.3, agi: 1.1, dex: 0.3 },
+        '宏朝貴冑':     { str: 0.7, vit: 0.3, per: 0.5, wil: 0.3, agi: 1.1, dex: 1.0 },
+        '高階精靈':     { str: 0.3, vit: 0.3, per: 1.2, wil: 0.9, agi: 0.7, dex: 0.5 },
+        '黑暗精靈':     { str: 0.8, vit: 0.5, per: 1.2, wil: 0.3, agi: 0.8, dex: 0.3 },
+        '努爾王族':     { str: 1.1, vit: 0.5, per: 0.3, wil: 0.9, agi: 0.3, dex: 0.8 }
+      };
+      const RACE_NAMES = Object.keys(RACES);
+
+      // =====================================================================
+      // 3. 神子之技與神特資料庫
+      // =====================================================================
+      const COMMON_SKILL_BONUS = { str: 0.1, vit: 0.1, wil: 0.1 };
+
+      const GOD_SKILLS = {
+        '':           { label: '無',       bonus: {},                 traitPool: 'none' },
+        // 4 個通用神子之技
+        'justice':    { label: '正義誓約', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
+        'unfettered': { label: '無拘之魂', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
+        'hope':       { label: '希望契約', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
+        'harmony':    { label: '同心護佑', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
+        // 種族專屬神子之技
+        'saining':    { label: '塞寧之技', bonus: COMMON_SKILL_BONUS, traitPool: 'saining_dawn' },
+        'dawn':       { label: '永晝之技', bonus: COMMON_SKILL_BONUS, traitPool: 'saining_dawn' },
+        'hil':        { label: '希爾之技', bonus: COMMON_SKILL_BONUS, traitPool: 'hil' },
+        'peir':       { label: '佩爾之技', bonus: COMMON_SKILL_BONUS, traitPool: 'peir' },
+        'curse':      { label: '詛咒之技', bonus: COMMON_SKILL_BONUS, traitPool: 'peir' },
+        'qiewa':      { label: '切瓦之技', bonus: COMMON_SKILL_BONUS, traitPool: 'qiewa' },
+        'sea':        { label: '海族之技', bonus: COMMON_SKILL_BONUS, traitPool: 'qiewa' },
+        'fulai':      { label: '弗萊之技', bonus: COMMON_SKILL_BONUS, traitPool: 'fulai' },
+        'gute':       { label: '古特之技', bonus: COMMON_SKILL_BONUS, traitPool: 'gute' },
+        'fala':       { label: '法拉之技', bonus: COMMON_SKILL_BONUS, traitPool: 'fala' },
+        'naisha':     { label: '奈莎之技', bonus: COMMON_SKILL_BONUS, traitPool: 'elf' }
+      };
+
+      const UNIVERSAL_SKILLS = ['justice', 'unfettered', 'hope', 'harmony'];
+
+      const RACE_EXCLUSIVE_SKILLS = {
+        '塞寧王族':     ['saining', 'dawn'],
+        '希爾王族':     ['hil'],
+        '佩爾弗因王族': ['peir', 'curse'],
+        '切瓦利王族':   ['qiewa', 'sea'],
+        '弗萊德里王族': ['fulai'],
+        '古特雅爾':     ['gute'],
+        '法拉希爾血裔': ['fala'],
+        '高階精靈':     ['naisha']
+      };
+
+      const GOD_TRAIT_POOLS = {
+        none: {},
+        legacy: {
+          'defender':  { label: '捍衛者', bonus: { str: 0.1, vit: 0.1, dex: 0.1 } },
+          'vanguard':  { label: '先驅者', bonus: { str: 0.1, agi: 0.1, dex: 0.1 } },
+          'inheritor': { label: '傳承者', bonus: { per: 0.1, wil: 0.1, agi: 0.1 } },
+          'watcher':   { label: '守望者', bonus: { vit: 0.1, per: 0.1, wil: 0.1 } }
+        },
+        saining_dawn: {
+          's_mark':      { label: '真·塞寧王族聖痕', bonus: { str: 0.1, dex: 0.2 } },
+          's_fire':      { label: '烈火熔金',       bonus: { str: 0.1, dex: 0.1 } },
+          's_will':      { label: '不滅之志',       bonus: { str: 0.1, dex: 0.2 } },
+          's_leader':    { label: '引領者',         bonus: { vit: 0.2, dex: 0.1 } },
+          's_fearless':  { label: '無畏',           bonus: { vit: 0.1, dex: 0.1 } },
+          's_pale':      { label: '蒼白之血',       bonus: { str: 0.2, dex: 0.1 } },
+          's_afterglow': { label: '寂滅餘暉',       bonus: { str: 0.1, dex: 0.1 } },
+          's_faded':     { label: '褪色之眼',       bonus: { str: 0.2, dex: 0.1 } },
+          's_curtain':   { label: '白夜帷幕',       bonus: { str: 0.2, vit: 0.1 } }
+        },
+        hil: {
+          'h_snow':     { label: '雪山之子',       bonus: { vit: 0.1, dex: 0.1 } },
+          'h_mark':     { label: '真·希爾王族聖痕', bonus: { vit: 0.2, dex: 0.1 } },
+          'h_firm':     { label: '堅固意志',       bonus: { vit: 0.1, dex: 0.2 } },
+          'h_guard':    { label: '守護者',         bonus: { str: 0.1, vit: 0.2 } },
+          'h_vatican':  { label: '瓦提肯的堅毅',   bonus: { vit: 0.2, dex: 0.1 } },
+          'h_clear':    { label: '澄清之眼',       bonus: { vit: 0.1, dex: 0.2 } },
+          'h_create':   { label: '創造之賜',       bonus: { vit: 0.2 } },
+          'h_light':    { label: '光明之引',       bonus: { str: 0.1, dex: 0.1 } },
+          'h_polaris':  { label: '極星之引',       bonus: { str: 0.1, dex: 0.2 } }
+        },
+        peir: {
+          'p_will':     { label: '科內塔的意志',   bonus: { agi: 0.1, dex: 0.2 } },
+          'p_wild':     { label: '野性',           bonus: { str: 0.1, dex: 0.2 } },
+          'p_mark':     { label: '真·佩爾弗因聖痕', bonus: { str: 0.1, dex: 0.2 } },
+          'p_insight':  { label: '科內塔的洞察',   bonus: { str: 0.2 } },
+          'p_sense':    { label: '靈覺',           bonus: { per: 0.2, dex: 0.1 } },
+          'p_eclipse':  { label: '日蝕之印',       bonus: { str: 0.1, dex: 0.2 } },
+          'p_kiss':     { label: '夜之吻',         bonus: { str: 0.1, dex: 0.2 } },
+          'p_hetero':   { label: '異色瞳',         bonus: { str: 0.2 } },
+          'p_tempt':    { label: '夜之誘惑',       bonus: { vit: 0.2, dex: 0.1 } }
+        },
+        qiewa: {
+          'q_wave':     { label: '波濤之子',       bonus: { str: 0.2, dex: 0.1 } },
+          'q_illusion': { label: '幻語感應',       bonus: { vit: 0.1, dex: 0.2 } },
+          'q_noble':    { label: '貴族氣質',       bonus: { str: 0.1, vit: 0.2 } },
+          'q_mark':     { label: '真·切瓦利王族聖痕', bonus: { str: 0.2, vit: 0.1 } },
+          'q_hidden':   { label: '隱秘之眼',       bonus: { str: 0.1, vit: 0.1 } },
+          'q_sea':      { label: '海之一族',       bonus: { str: 0.2, vit: 0.1 } },
+          'q_spirit':   { label: '水之靈',         bonus: { dex: 0.2 } },
+          'q_vortex':   { label: '浪潮之渦',       bonus: { str: 0.2, vit: 0.1 } },
+          'q_blue':     { label: '魅藍之影',       bonus: { str: 0.1, vit: 0.1 } }
+        },
+        fulai: {
+          'f_vastia':   { label: '瓦斯提亞血裔',   bonus: { vit: 0.1, wil: 0.1 } },
+          'f_mountain': { label: '山川之子',       bonus: { str: 0.1, vit: 0.2 } },
+          'f_mark':     { label: '真·弗萊德里王族聖痕', bonus: { str: 0.1, vit: 0.2 } },
+          'f_majesty':  { label: '威嚴',           bonus: { str: 0.2, wil: 0.1 } },
+          'f_sofrif':   { label: '索弗利夫的自信', bonus: { str: 0.2 } },
+          'f_suneye':   { label: '太陽之眼',       bonus: { str: 0.1, vit: 0.2 } },
+          'f_plateau':  { label: '台地之王',       bonus: { str: 0.1, dex: 0.2 } },
+          'f_power':    { label: '非凡力量',       bonus: { str: 0.1, vit: 0.2 } },
+          'f_danger':   { label: '危險嗅覺',       bonus: { vit: 0.1, wil: 0.1 } }
+        },
+        gute: {
+          'g_fang':     { label: '獠牙',           bonus: { str: 0.1, agi: 0.1 } },
+          'g_conquer':  { label: '北境征服者',     bonus: { str: 0.2, agi: 0.1 } },
+          'g_lizard':   { label: '蜥蜴皮膚',       bonus: { str: 0.1, vit: 0.1 } },
+          'g_shark':    { label: '鯊之眼',         bonus: { str: 0.2, agi: 0.1 } },
+          'g_king':     { label: '古特之王',       bonus: { str: 0.2, agi: 0.1 } },
+          'g_north':    { label: '北地之子',       bonus: { vit: 0.1, agi: 0.1 } },
+          'g_longing':  { label: '遠方的思念',     bonus: { vit: 0.2, agi: 0.1 } },
+          'g_demon':    { label: '惡魔之眼',       bonus: { str: 0.2, agi: 0.1 } },
+          'g_revenge':  { label: '復仇烈焰',       bonus: { str: 0.2, agi: 0.1 } }
+        },
+        fala: {
+          'fa_wind':    { label: '席捲之風',       bonus: { agi: 0.2 } },
+          'fa_craft':   { label: '巧技',           bonus: { agi: 0.1, dex: 0.2 } },
+          'fa_forest':  { label: '森林後裔',       bonus: { agi: 0.1, dex: 0.2 } },
+          'fa_bird':    { label: '林中鳥',         bonus: { agi: 0.1, dex: 0.2 } },
+          'fa_dancer':  { label: '舞蹈者',         bonus: { agi: 0.2 } },
+          'fa_nature':  { label: '自然之子',       bonus: { agi: 0.1, dex: 0.2 } },
+          'fa_truth':   { label: '真知之眼',       bonus: { agi: 0.1, dex: 0.2 } },
+          'fa_kill':    { label: '殺戮意圖',       bonus: { str: 0.2, agi: 0.1 } },
+          'fa_move':    { label: '意動',           bonus: { str: 0.1, per: 0.1 } }
+        },
+        elf: {
+          'e_guide':    { label: '森之指引',       bonus: { per: 0.2, wil: 0.1 } },
+          'e_soul':     { label: '靈魂頌者',       bonus: { per: 0.1, wil: 0.1 } },
+          'e_eye':      { label: '心之銳目',       bonus: { per: 0.2, wil: 0.1 } },
+          'e_grace':    { label: '恩澤聖顏',       bonus: { per: 0.1, wil: 0.1 } },
+          'e_breath':   { label: '生靈吐息',       bonus: { per: 0.1, wil: 0.2 } },
+          'e_mouth':    { label: '真言之口',       bonus: { per: 0.1, wil: 0.1 } },
+          'e_watch':    { label: '長夜守望',       bonus: { str: 0.2, per: 0.1 } },
+          'e_root':     { label: '根脈之形',       bonus: { str: 0.1, per: 0.1 } },
+          'e_dream':    { label: '翠色夢鄉',       bonus: { per: 0.1, wil: 0.2 } }
+        }
+      };
+
+      // =====================================================================
+      // 4. 應用程式狀態
+      // =====================================================================
+      const state = {
+        count: 1,
+        gender: 'male',
+        godSkill: '',
+        godTrait1: '',
+        godTrait2: '',
+        statues: { koneta: '21-30', palo: '21-30', senan: '21-30' },
+        slots: [
+          { race: '塞寧王族', pct: 100 },
+          { race: '希爾王族', pct: 0 },
+          { race: '佩爾弗因王族', pct: 0 }
+        ],
+        bgmUserMuted: false,
+        bgmPlaying: false
+      };
+
+      // =====================================================================
+      // 5. 背景音樂控制（首次觸碰自動播放、手動關閉不強制重播）
+      // =====================================================================
+      function updateBgmUI() {
+        const iconOn = document.getElementById('bgm-icon-on');
+        const iconOff = document.getElementById('bgm-icon-off');
+        const statusText = document.getElementById('bgm-status-text');
+        if (state.bgmPlaying) {
+          iconOn.classList.remove('hidden');
+          iconOff.classList.add('hidden');
+          statusText.textContent = '音樂開';
+        } else {
+          iconOn.classList.add('hidden');
+          iconOff.classList.remove('hidden');
+          statusText.textContent = '音樂關';
+        }
+      }
+
+      function tryPlayBgm() {
+        const audio = document.getElementById('bgm-audio');
+        if (!audio || state.bgmUserMuted) return;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(function () {
+            state.bgmPlaying = true;
+            updateBgmUI();
+          }).catch(function () {
+            state.bgmPlaying = false;
+            updateBgmUI();
+          });
+        }
+      }
+
+      function setupBgm() {
+        const audio = document.getElementById('bgm-audio');
+        const toggleBtn = document.getElementById('bgm-toggle');
+        const volSlider = document.getElementById('bgm-volume');
+        if (!audio || !toggleBtn || !volSlider) return;
+
+        audio.volume = Number(volSlider.value);
+
+        const onFirstInteraction = function (e) {
+          if (e && e.target && toggleBtn.contains(e.target)) return;
+          if (!state.bgmUserMuted && !state.bgmPlaying) {
+            tryPlayBgm();
+          }
+          document.removeEventListener('click', onFirstInteraction);
+          document.removeEventListener('touchstart', onFirstInteraction);
+        };
+        document.addEventListener('click', onFirstInteraction, { passive: true });
+        document.addEventListener('touchstart', onFirstInteraction, { passive: true });
+
+        toggleBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (state.bgmPlaying) {
+            audio.pause();
+            state.bgmPlaying = false;
+            state.bgmUserMuted = true;
+            updateBgmUI();
+          } else {
+            state.bgmUserMuted = false;
+            tryPlayBgm();
+          }
+        });
+
+        volSlider.addEventListener('input', function (e) {
+          audio.volume = Number(e.target.value);
+        });
+
+        audio.addEventListener('play', function () {
+          state.bgmPlaying = true;
+          updateBgmUI();
+        });
+        audio.addEventListener('pause', function () {
+          state.bgmPlaying = false;
+          updateBgmUI();
+        });
+
+        updateBgmUI();
+      }
+
+      // =====================================================================
+      // 6. 工具函式：評價、配色、加成文字、血脈平衡
+      // =====================================================================
+      function formatBonusText(bonusObj) {
+        if (!bonusObj) return '';
+        const parts = [];
+        for (let i = 0; i < STATS.length; i++) {
+          const s = STATS[i];
+          const v = bonusObj[s.key] || 0;
+          if (v > 0.0001) {
+            parts.push(s.label + '+' + Number(v.toFixed(2)));
+          }
+        }
+        return parts.join(' ');
+      }
+
+      function getRank(v) {
+        const n = Math.round(v * 1000) / 1000;
+        if (n < 0.1)  return 'E';
+        if (n < 0.2)  return 'D';
+        if (n < 0.35) return 'C';
+        if (n < 0.55) return 'B';
+        if (n < 0.75) return 'A';
+        if (n < 0.95) return 'S';
+        if (n < 1.2)  return 'SS';
+        if (n < 1.45) return 'SSS';
+        if (n < 1.65) return 'SSS+';
+        return 'SSS++';
+      }
+
+      function getStatColorByRank(rank) {
+        switch (rank) {
+          case 'E':
+          case 'D':
+            return { text: '#ffffff', dot: '#ffffff', shadow: 'rgba(15,23,42,0.55)', dotRing: '#94a3b8' };
+          case 'C':
+            return { text: '#86efac', dot: '#86efac', shadow: 'rgba(22,101,52,0.3)', dotRing: '#4ade80' };
+          case 'B':
+            return { text: '#7dd3fc', dot: '#7dd3fc', shadow: 'rgba(3,105,161,0.3)', dotRing: '#38bdf8' };
+          case 'A':
+            return { text: '#fdba74', dot: '#fdba74', shadow: 'rgba(154,52,18,0.3)', dotRing: '#fb923c' };
+          case 'S':
+            return { text: '#d8b4fe', dot: '#d8b4fe', shadow: 'rgba(107,33,168,0.22)', dotRing: '#c084fc' };
+          case 'SS':
+            return { text: '#c084fc', dot: '#c084fc', shadow: 'rgba(107,33,168,0.25)', dotRing: '#a855f7' };
+          case 'SSS':
+            return { text: '#a855f7', dot: '#a855f7', shadow: 'rgba(88,28,135,0.25)', dotRing: '#9333ea' };
+          case 'SSS+':
+            return { text: '#7e22ce', dot: '#7e22ce', shadow: 'rgba(59,7,100,0.25)', dotRing: '#6b21a8' };
+          default:
+            return { text: '#581c87', dot: '#581c87', shadow: 'rgba(59,7,100,0.28)', dotRing: '#3b0764' };
+        }
+      }
+
+      function getStatueBonus(key) {
+        const found = STATUE_LEVELS.find(function (x) { return x.id === state.statues[key]; });
+        return found ? found.bonus : 0;
+      }
+
+      function evenSplit(count) {
+        const base = Math.floor(10 / count) * 10;
+        const arr = [];
+        for (let i = 0; i < count; i++) arr.push(base);
+        let rem = 100 - base * count;
+        let idx = 0;
+        while (rem > 0) {
+          arr[idx % count] += 10;
+          rem -= 10;
+          idx++;
+        }
+        for (let k = 0; k < 3; k++) {
+          state.slots[k].pct = k < count ? arr[k] : 0;
+        }
+      }
+
+      function setBloodCount(count) {
+        state.count = count;
+        if (count === 1) {
+          state.slots[0].pct = 100;
+          state.slots[1].pct = 0;
+          state.slots[2].pct = 0;
+        } else {
+          evenSplit(count);
+        }
+        syncGodOptions();
+        render();
+      }
+
+      function adjustSlot(idx, nextPct) {
+        if (state.count === 1) return;
+        const minPct = 10;
+        const maxPct = 100 - (state.count - 1) * minPct;
+        const clamped = Math.max(minPct, Math.min(maxPct, Math.round(nextPct / 10) * 10));
+        let diff = clamped - state.slots[idx].pct;
+        if (diff === 0) return;
+        state.slots[idx].pct = clamped;
+
+        const others = [];
+        for (let i = 0; i < state.count; i++) {
+          if (i !== idx) others.push(i);
+        }
+        while (diff !== 0 && others.length > 0) {
+          let progressed = false;
+          for (let j = 0; j < others.length; j++) {
+            const o = others[j];
+            if (diff === 0) break;
+            if (diff > 0 && state.slots[o].pct > minPct) {
+              state.slots[o].pct -= 10;
+              diff -= 10;
+              progressed = true;
+            } else if (diff < 0 && state.slots[o].pct < maxPct) {
+              state.slots[o].pct += 10;
+              diff += 10;
+              progressed = true;
+            }
+          }
+          if (!progressed) break;
+        }
+        syncGodOptions();
+        render();
+      }
+
+      // =====================================================================
+      // 7. 神子之技與神特連動（任一血脈 >= 70% 或純血即解鎖專屬特性）
+      // =====================================================================
+      function getUnlockedRace() {
+        if (state.count === 1) return state.slots[0].race;
+        for (let i = 0; i < state.count; i++) {
+          if (state.slots[i].pct >= 70) {
+            return state.slots[i].race;
+          }
+        }
+        return null;
+      }
+
+      function syncGodOptions() {
+        const unlockedRace = getUnlockedRace();
+        const exclusive = unlockedRace ? (RACE_EXCLUSIVE_SKILLS[unlockedRace] || []) : [];
+        const allowedSkills = [''].concat(exclusive, UNIVERSAL_SKILLS);
+
+        if (allowedSkills.indexOf(state.godSkill) === -1) {
+          state.godSkill = '';
+        }
+
+        const hintEl = document.getElementById('god-race-hint');
+        if (unlockedRace && exclusive.length > 0) {
+          hintEl.textContent = '目前已解鎖：' + unlockedRace + ' 專屬特性';
+          hintEl.className = 'text-[11px] text-blue-700 font-semibold text-right leading-tight';
+        } else if (unlockedRace) {
+          hintEl.textContent = unlockedRace + '（暫無專屬資料，僅通用）';
+          hintEl.className = 'text-[11px] text-slate-600 font-medium text-right leading-tight';
+        } else {
+          hintEl.textContent = '僅通用神子之技（任一血脈 ≥ 70% 解鎖專屬特性）';
+          hintEl.className = 'text-[11px] text-slate-600 font-medium text-right leading-tight';
+        }
+
+        const skillEl = document.getElementById('god-skill-select');
+        skillEl.innerHTML = allowedSkills.map(function (k) {
+          const info = GOD_SKILLS[k];
+          const bText = formatBonusText(info.bonus);
+          const text = bText ? info.label + ' (' + bText + ')' : info.label;
+          return '<option value="' + k + '">' + text + '</option>';
+        }).join('');
+        skillEl.value = state.godSkill;
+
+        const poolKey = GOD_SKILLS[state.godSkill] ? GOD_SKILLS[state.godSkill].traitPool : 'none';
+        const pool = GOD_TRAIT_POOLS[poolKey] || {};
+        const entries = Object.entries(pool);
+
+        if (!Object.prototype.hasOwnProperty.call(pool, state.godTrait1)) state.godTrait1 = '';
+        if (!Object.prototype.hasOwnProperty.call(pool, state.godTrait2)) state.godTrait2 = '';
+
+        const traitOptionsHtml = '<option value="">無</option>' + entries.map(function (pair) {
+          const k = pair[0];
+          const v = pair[1];
+          const bText = formatBonusText(v.bonus);
+          const text = bText ? v.label + ' (' + bText + ')' : v.label;
+          return '<option value="' + k + '">' + text + '</option>';
+        }).join('');
+
+        const t1El = document.getElementById('god-trait1-select');
+        const t2El = document.getElementById('god-trait2-select');
+        t1El.innerHTML = traitOptionsHtml;
+        t2El.innerHTML = traitOptionsHtml;
+        t1El.value = state.godTrait1;
+        t2El.value = state.godTrait2;
+        t1El.disabled = entries.length === 0;
+        t2El.disabled = entries.length === 0;
+
+        const sBonusObj = (GOD_SKILLS[state.godSkill] && GOD_SKILLS[state.godSkill].bonus) || {};
+        const t1BonusObj = (pool[state.godTrait1] && pool[state.godTrait1].bonus) || {};
+        const t2BonusObj = (pool[state.godTrait2] && pool[state.godTrait2].bonus) || {};
+
+        const sBonus = formatBonusText(sBonusObj);
+        const t1Bonus = formatBonusText(t1BonusObj);
+        const t2Bonus = formatBonusText(t2BonusObj);
+
+        document.getElementById('god-skill-bonus').textContent = sBonus ? '加成：' + sBonus : '';
+        document.getElementById('god-trait1-bonus').textContent = t1Bonus ? '加成：' + t1Bonus : '';
+        document.getElementById('god-trait2-bonus').textContent = t2Bonus ? '加成：' + t2Bonus : '';
+
+        const totalObj = {};
+        for (let i = 0; i < STATS.length; i++) {
+          const key = STATS[i].key;
+          totalObj[key] = (sBonusObj[key] || 0) + (t1BonusObj[key] || 0) + (t2BonusObj[key] || 0);
+        }
+        const totalText = formatBonusText(totalObj);
+        document.getElementById('god-total-bonus').textContent = '目前神子之技與神特總加成：' + (totalText || '無');
+      }
+
+      // =====================================================================
+      // 8. 計算最終六維屬性
+      // =====================================================================
+      function computeStats() {
+        const poolKey = GOD_SKILLS[state.godSkill] ? GOD_SKILLS[state.godSkill].traitPool : 'none';
+        const pool = GOD_TRAIT_POOLS[poolKey] || {};
+        const skillBonus = (GOD_SKILLS[state.godSkill] && GOD_SKILLS[state.godSkill].bonus) || {};
+        const trait1Bonus = (pool[state.godTrait1] && pool[state.godTrait1].bonus) || {};
+        const trait2Bonus = (pool[state.godTrait2] && pool[state.godTrait2].bonus) || {};
+
+        return STATS.map(function (s) {
+          let weighted = 0;
+          for (let i = 0; i < state.count; i++) {
+            const slot = state.slots[i];
+            weighted += (RACES[slot.race][s.key] * slot.pct) / 100;
+          }
+          const sexAdjust = state.gender === 'female' ? s.femaleOffset : 0;
+          const extra = (skillBonus[s.key] || 0) + (trait1Bonus[s.key] || 0) + (trait2Bonus[s.key] || 0);
+          const val = Math.max(0, weighted + sexAdjust + getStatueBonus(s.statue) + extra);
+          const rank = getRank(val);
+          return {
+            key: s.key,
+            label: s.label,
+            angleDeg: s.angleDeg,
+            labelDx: s.labelDx,
+            labelDy: s.labelDy,
+            value: Number(val.toFixed(3)),
+            rank: rank,
+            palette: getStatColorByRank(rank)
+          };
+        });
+      }
+
+      // =====================================================================
+      // 9. 渲染 UI 與 1:1 完全透明底高解析度 Canvas 六維雷達圖
+      // =====================================================================
+      function renderBloodSlots() {
+        document.querySelectorAll('.mode-btn').forEach(function (btn) {
+          const active = Number(btn.dataset.count) === state.count;
+          btn.className = 'mode-btn py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer ' + (
+            active
+              ? 'bg-blue-500 text-white border-blue-500 shadow-sm'
+              : 'bg-white/80 text-slate-700 border-slate-300/70 hover:border-blue-400'
+          );
+        });
+
+        const isPure = state.count === 1;
+        const minPct = 10;
+        const maxPct = 100 - (state.count - 1) * minPct;
+        const container = document.getElementById('blood-slots');
+
+        let html = '';
+        for (let i = 0; i < state.count; i++) {
+          const slot = state.slots[i];
+          const options = RACE_NAMES.map(function (r) {
+            return '<option value="' + r + '"' + (r === slot.race ? ' selected' : '') + '>' + r + '</option>';
+          }).join('');
+          const disableMinus = isPure || slot.pct <= minPct;
+          const disablePlus = isPure || slot.pct >= maxPct;
+
+          html +=
+            '<div class="flex items-center gap-2">' +
+              '<span class="text-xs font-semibold text-slate-700 w-11 shrink-0">血脈' + (i + 1) + '</span>' +
+              '<select data-slot="' + i + '" class="race-select flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400">' +
+                options +
+              '</select>' +
+              '<button type="button" data-delta="-10" data-slot="' + i + '"' + (disableMinus ? ' disabled' : '') + ' class="step-btn w-8 h-9 rounded-xl bg-rose-500 text-white font-bold text-base flex items-center justify-center transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">-</button>' +
+              '<span class="w-11 text-center text-sm font-mono font-semibold text-slate-800">' + slot.pct + '%</span>' +
+              '<button type="button" data-delta="10" data-slot="' + i + '"' + (disablePlus ? ' disabled' : '') + ' class="step-btn w-8 h-9 rounded-xl bg-blue-500 text-white font-bold text-base flex items-center justify-center transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">+</button>' +
+            '</div>';
+        }
+        container.innerHTML = html;
+
+        container.querySelectorAll('.race-select').forEach(function (sel) {
+          sel.addEventListener('change', function (e) {
+            const idx = Number(e.target.dataset.slot);
+            state.slots[idx].race = e.target.value;
+            syncGodOptions();
+            render();
+          });
+        });
+
+        container.querySelectorAll('.step-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = Number(btn.dataset.slot);
+            const delta = Number(btn.dataset.delta);
+            adjustSlot(idx, state.slots[idx].pct + delta);
+          });
+        });
+      }
+
+      function renderStatues() {
+        const defs = [
+          { key: 'koneta', name: '科內塔-技敏' },
+          { key: 'palo',   name: '帕洛-力體' },
+          { key: 'senan',  name: '塞南-感意' }
+        ];
+        const container = document.getElementById('statue-buttons');
+        container.innerHTML = defs.map(function (d) {
+          const cur = STATUE_LEVELS.find(function (x) { return x.id === state.statues[d.key]; });
+          let styleClass = 'bg-white/75 border-slate-300/70 text-slate-700';
+          if (cur.id === '11-20') styleClass = 'bg-blue-50/90 border-blue-400 text-blue-800';
+          if (cur.id === '21-30') styleClass = 'bg-blue-500 border-blue-500 text-white shadow-sm';
+          const subClass = cur.id === '21-30' ? 'text-blue-100' : 'opacity-80';
+          return (
+            '<button type="button" data-key="' + d.key + '" class="statue-btn rounded-xl p-2.5 border text-center transition-all active:scale-95 cursor-pointer ' + styleClass + '">' +
+              '<div class="text-xs font-bold leading-tight">' + d.name + '</div>' +
+              '<div class="text-[11px] mt-1 ' + subClass + '">' + cur.label + '</div>' +
+              '<div class="text-[11px] font-semibold ' + subClass + '">(+' + cur.bonus.toFixed(2) + ')</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        container.querySelectorAll('.statue-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const key = btn.dataset.key;
+            const idx = STATUE_LEVELS.findIndex(function (x) { return x.id === state.statues[key]; });
+            state.statues[key] = STATUE_LEVELS[(idx + 1) % STATUE_LEVELS.length].id;
+            render();
+          });
+        });
+      }
+
+      function drawRadar(values) {
+        const canvas = document.getElementById('radar-canvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const size = Math.max(260, Math.min(rect.width || 360, rect.height || 360));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cx = size / 2;
+        const cy = size / 2 + 6;
+        const maxR = size * 0.30;
+        const maxVal = 1.75;
+        const rings = 4;
+
+        // 保持 Canvas 背景完全透明
+        ctx.clearRect(0, 0, size, size);
+
+        // 頂部性別標題
+        ctx.font = '600 15px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.gender === 'male' ? '男性' : '女性', cx, 22);
+
+        // 六邊形網格線
+        for (let r = 1; r <= rings; r++) {
+          const rad = (maxR * r) / rings;
+          ctx.beginPath();
+          values.forEach(function (s, i) {
+            const ang = (s.angleDeg * Math.PI) / 180;
+            const x = cx + Math.cos(ang) * rad;
+            const y = cy + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // 屬性多邊形
+        const pts = values.map(function (s) {
+          const ang = (s.angleDeg * Math.PI) / 180;
+          const rad = Math.min(1, s.value / maxVal) * maxR;
+          return { x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad, palette: s.palette };
+        });
+
+        ctx.beginPath();
+        pts.forEach(function (p, i) {
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.34)';
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+
+        // 頂點小圓點（隨評價變色）
+        pts.forEach(function (p) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = p.palette.dot;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = p.palette.dotRing;
+          ctx.stroke();
+        });
+
+        // 外圍文字標籤（簡潔排版、屬性名稱隨評價變色）
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        values.forEach(function (s) {
+          const ang = (s.angleDeg * Math.PI) / 180;
+          const lx = cx + Math.cos(ang) * maxR + s.labelDx;
+          const ly = cy + Math.sin(ang) * maxR + s.labelDy;
+
+          ctx.save();
+          ctx.font = '600 15px "Inter", "Noto Sans TC", sans-serif';
+          ctx.shadowColor = s.palette.shadow;
+          ctx.shadowBlur = 4;
+          ctx.fillStyle = s.palette.text;
+          ctx.fillText(s.label, lx - 14, ly - 14);
+          ctx.restore();
+
+          ctx.font = '500 14px "Inter", "Noto Sans TC", sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(s.rank, lx + 14, ly - 14);
+
+          ctx.font = '400 13px "Inter", "Noto Sans TC", sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(s.value.toFixed(3), lx, ly + 5);
+        });
+      }
+
+      function render() {
+        const mBtn = document.getElementById('btn-male');
+        const fBtn = document.getElementById('btn-female');
+        mBtn.className = 'px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ' + (
+          state.gender === 'male' ? 'bg-blue-500 text-white' : 'bg-white/85 text-blue-600'
+        );
+        fBtn.className = 'px-3.5 py-1.5 text-sm font-semibold transition-colors cursor-pointer ' + (
+          state.gender === 'female' ? 'bg-blue-500 text-white' : 'bg-white/85 text-blue-600'
+        );
+
+        renderBloodSlots();
+        renderStatues();
+        drawRadar(computeStats());
+      }
+
+      // =====================================================================
+      // 10. 事件綁定與初始化
+      // =====================================================================
+      function init() {
+        setupBgm();
+
+        document.querySelectorAll('.mode-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setBloodCount(Number(btn.dataset.count));
+          });
+        });
+
+        document.getElementById('god-skill-select').addEventListener('change', function (e) {
+          state.godSkill = e.target.value;
+          syncGodOptions();
+          render();
+        });
+
+        document.getElementById('god-trait1-select').addEventListener('change', function (e) {
+          state.godTrait1 = e.target.value;
+          syncGodOptions();
+          render();
+        });
+
+        document.getElementById('god-trait2-select').addEventListener('change', function (e) {
+          state.godTrait2 = e.target.value;
+          syncGodOptions();
+          render();
+        });
+
+        document.getElementById('btn-male').addEventListener('click', function () {
+          state.gender = 'male';
+          render();
+        });
+
+        document.getElementById('btn-female').addEventListener('click', function () {
+          state.gender = 'female';
+          render();
+        });
+
+        window.addEventListener('resize', render);
+
+        syncGodOptions();
+        render();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

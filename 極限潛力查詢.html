@@ -44,6 +44,44 @@
       border: 2px solid #ffffff;
       cursor: pointer;
     }
+
+    /* 深色毛玻璃選擇彈窗 */
+    .picker-backdrop {
+      background: rgba(2, 6, 23, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .picker-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    }
+    .picker-item {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .picker-item:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(203, 213, 225, 0.45);
+    }
+    .picker-item:active {
+      transform: scale(0.98);
+    }
+    .picker-item.selected {
+      background: #3b82f6;
+      border-color: #60a5fa;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+    }
+    .picker-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .picker-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
   </style>
 </head>
 <body class="min-h-screen">
@@ -107,24 +145,51 @@
 
         <div class="space-y-1">
           <div class="flex items-center gap-2">
-            <label for="god-skill-select" class="text-xs font-semibold text-slate-700 w-14 shrink-0">神子之技</label>
-            <select id="god-skill-select" class="flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+            <span class="text-xs font-semibold text-slate-700 w-14 shrink-0">神子之技</span>
+            <button
+              type="button"
+              id="god-skill-trigger"
+              class="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 hover:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 transition active:scale-[0.99] cursor-pointer text-left"
+            >
+              <span id="god-skill-label" class="truncate font-medium text-slate-800">未選</span>
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
           </div>
           <div id="god-skill-bonus" class="text-[11px] text-blue-700 pl-16 min-h-[14px]"></div>
         </div>
 
         <div class="space-y-1">
           <div class="flex items-center gap-2">
-            <label for="god-trait1-select" class="text-xs font-semibold text-slate-700 w-14 shrink-0">神特1</label>
-            <select id="god-trait1-select" class="flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-white/40 disabled:text-slate-400"></select>
+            <span class="text-xs font-semibold text-slate-700 w-14 shrink-0">神特1</span>
+            <button
+              type="button"
+              id="god-trait1-trigger"
+              class="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 hover:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-white/40 disabled:text-slate-400 disabled:cursor-not-allowed transition active:scale-[0.99] cursor-pointer text-left"
+            >
+              <span id="god-trait1-label" class="truncate font-medium text-slate-800">未選</span>
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
           </div>
           <div id="god-trait1-bonus" class="text-[11px] text-emerald-700 pl-16 min-h-[14px]"></div>
         </div>
 
         <div class="space-y-1">
           <div class="flex items-center gap-2">
-            <label for="god-trait2-select" class="text-xs font-semibold text-slate-700 w-14 shrink-0">神特2</label>
-            <select id="god-trait2-select" class="flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-white/40 disabled:text-slate-400"></select>
+            <span class="text-xs font-semibold text-slate-700 w-14 shrink-0">神特2</span>
+            <button
+              type="button"
+              id="god-trait2-trigger"
+              class="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-xl border border-slate-300/80 px-2.5 py-2 text-xs sm:text-sm bg-white/85 hover:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-white/40 disabled:text-slate-400 disabled:cursor-not-allowed transition active:scale-[0.99] cursor-pointer text-left"
+            >
+              <span id="god-trait2-label" class="truncate font-medium text-slate-800">未選</span>
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
           </div>
           <div id="god-trait2-bonus" class="text-[11px] text-emerald-700 pl-16 min-h-[14px]"></div>
         </div>
@@ -143,7 +208,7 @@
         <div class="grid grid-cols-3 gap-2" id="statue-buttons"></div>
       </section>
 
-      <!-- 卡片 4：性別與 1:1 透明底六維雷達圖（已移除下方統計卡片） -->
+      <!-- 卡片 4：性別與 1:1 透明底六維雷達圖 -->
       <section class="bg-white/65 backdrop-blur-md border border-white/50 rounded-2xl p-3.5 shadow-lg space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-sm font-bold text-slate-800">六維極限潛力</span>
@@ -159,6 +224,23 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- 共用深色毛玻璃 2 欄選擇彈窗 -->
+  <div id="picker-modal" class="picker-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="picker-card w-full max-w-sm rounded-2xl p-4 flex flex-col max-h-[82vh]">
+      <div class="flex items-center justify-between gap-3 pb-3 shrink-0">
+        <h2 id="picker-title" class="text-base font-bold text-white tracking-wide">選擇項目</h2>
+        <button
+          type="button"
+          id="picker-close-btn"
+          class="px-3 py-1 rounded-lg border border-slate-400/50 text-xs font-semibold text-slate-200 hover:bg-slate-700/70 active:scale-95 transition cursor-pointer shrink-0"
+        >
+          關閉
+        </button>
+      </div>
+      <div id="picker-grid" class="picker-scroll grid grid-cols-2 gap-2.5 overflow-y-auto pr-0.5"></div>
+    </div>
   </div>
 
   <script>
@@ -460,6 +542,145 @@
         return parts.join(' ');
       }
 
+      function formatRaceStatsSummary(raceName) {
+        const data = RACES[raceName];
+        if (!data) return '';
+        return STATS.map(function (s) {
+          return s.label + Number(data[s.key].toFixed(1));
+        }).join(' ');
+      }
+
+      // =====================================================================
+      // 6.5 深色毛玻璃 2 欄卡片選擇彈窗控制
+      // =====================================================================
+      let activePickerCallback = null;
+
+      function closePicker() {
+        const modal = document.getElementById('picker-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activePickerCallback = null;
+      }
+
+      function openPicker(config) {
+        const modal = document.getElementById('picker-modal');
+        const titleEl = document.getElementById('picker-title');
+        const gridEl = document.getElementById('picker-grid');
+        if (!modal || !titleEl || !gridEl) return;
+
+        titleEl.textContent = config.title;
+        activePickerCallback = config.onSelect;
+        gridEl.innerHTML = '';
+
+        config.items.forEach(function (item) {
+          const isSelected = item.value === config.currentValue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'picker-item rounded-xl px-3 py-3 text-center flex flex-col items-center justify-center gap-1 cursor-pointer ' + (isSelected ? 'selected' : '');
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'text-sm font-bold text-white leading-tight';
+          titleSpan.textContent = item.label;
+
+          const subSpan = document.createElement('span');
+          subSpan.className = 'text-[11px] leading-snug ' + (isSelected ? 'text-blue-100' : 'text-slate-300/90');
+          subSpan.textContent = item.subtitle;
+
+          btn.appendChild(titleSpan);
+          btn.appendChild(subSpan);
+
+          btn.addEventListener('click', function () {
+            const cb = activePickerCallback;
+            closePicker();
+            if (typeof cb === 'function') cb(item.value);
+          });
+
+          gridEl.appendChild(btn);
+        });
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function openRacePicker(slotIndex) {
+        const items = RACE_NAMES.map(function (raceName) {
+          return {
+            value: raceName,
+            label: raceName,
+            subtitle: formatRaceStatsSummary(raceName)
+          };
+        });
+        openPicker({
+          title: '選擇種族（血脈' + (slotIndex + 1) + '）',
+          items: items,
+          currentValue: state.slots[slotIndex].race,
+          onSelect: function (val) {
+            state.slots[slotIndex].race = val;
+            syncGodOptions();
+            render();
+          }
+        });
+      }
+
+      function openGodSkillPicker() {
+        const unlockedRace = getUnlockedRace();
+        const exclusive = unlockedRace ? (RACE_EXCLUSIVE_SKILLS[unlockedRace] || []) : [];
+        const allowedSkills = [''].concat(exclusive, UNIVERSAL_SKILLS);
+        const items = allowedSkills.map(function (k) {
+          const info = GOD_SKILLS[k];
+          const bText = formatBonusText(info.bonus);
+          return {
+            value: k,
+            label: k === '' ? '未選' : info.label,
+            subtitle: bText || '不套用神子之技加成'
+          };
+        });
+        openPicker({
+          title: '選擇神子之技',
+          items: items,
+          currentValue: state.godSkill,
+          onSelect: function (val) {
+            state.godSkill = val;
+            syncGodOptions();
+            render();
+          }
+        });
+      }
+
+      function openGodTraitPicker(slotNum) {
+        const poolKey = GOD_SKILLS[state.godSkill] ? GOD_SKILLS[state.godSkill].traitPool : 'none';
+        const pool = GOD_TRAIT_POOLS[poolKey] || {};
+        const entries = Object.entries(pool);
+        if (entries.length === 0) return;
+
+        const items = [
+          { value: '', label: '未選', subtitle: '不套用神特加成' }
+        ].concat(entries.map(function (pair) {
+          const k = pair[0];
+          const v = pair[1];
+          const bText = formatBonusText(v.bonus);
+          return {
+            value: k,
+            label: v.label,
+            subtitle: bText || '不套用神特加成'
+          };
+        }));
+
+        const currentVal = slotNum === 1 ? state.godTrait1 : state.godTrait2;
+        openPicker({
+          title: '選擇神特' + slotNum,
+          items: items,
+          currentValue: currentVal,
+          onSelect: function (val) {
+            if (slotNum === 1) state.godTrait1 = val;
+            else state.godTrait2 = val;
+            syncGodOptions();
+            render();
+          }
+        });
+      }
+
       function getRank(v) {
         const n = Math.round(v * 1000) / 1000;
         if (n < 0.1)  return 'E';
@@ -600,40 +821,30 @@
           hintEl.className = 'text-[11px] text-slate-600 font-medium text-right leading-tight';
         }
 
-        const skillEl = document.getElementById('god-skill-select');
-        skillEl.innerHTML = allowedSkills.map(function (k) {
-          const info = GOD_SKILLS[k];
-          const bText = formatBonusText(info.bonus);
-          const text = bText ? info.label + ' (' + bText + ')' : info.label;
-          return '<option value="' + k + '">' + text + '</option>';
-        }).join('');
-        skillEl.value = state.godSkill;
+        const skillInfo = GOD_SKILLS[state.godSkill] || GOD_SKILLS[''];
+        const skillLabelEl = document.getElementById('god-skill-label');
+        if (skillLabelEl) {
+          skillLabelEl.textContent = state.godSkill === '' ? '未選' : skillInfo.label;
+        }
 
-        const poolKey = GOD_SKILLS[state.godSkill] ? GOD_SKILLS[state.godSkill].traitPool : 'none';
+        const poolKey = skillInfo.traitPool || 'none';
         const pool = GOD_TRAIT_POOLS[poolKey] || {};
         const entries = Object.entries(pool);
 
         if (!Object.prototype.hasOwnProperty.call(pool, state.godTrait1)) state.godTrait1 = '';
         if (!Object.prototype.hasOwnProperty.call(pool, state.godTrait2)) state.godTrait2 = '';
 
-        const traitOptionsHtml = '<option value="">無</option>' + entries.map(function (pair) {
-          const k = pair[0];
-          const v = pair[1];
-          const bText = formatBonusText(v.bonus);
-          const text = bText ? v.label + ' (' + bText + ')' : v.label;
-          return '<option value="' + k + '">' + text + '</option>';
-        }).join('');
+        const t1Btn = document.getElementById('god-trait1-trigger');
+        const t2Btn = document.getElementById('god-trait2-trigger');
+        const t1LabelEl = document.getElementById('god-trait1-label');
+        const t2LabelEl = document.getElementById('god-trait2-label');
 
-        const t1El = document.getElementById('god-trait1-select');
-        const t2El = document.getElementById('god-trait2-select');
-        t1El.innerHTML = traitOptionsHtml;
-        t2El.innerHTML = traitOptionsHtml;
-        t1El.value = state.godTrait1;
-        t2El.value = state.godTrait2;
-        t1El.disabled = entries.length === 0;
-        t2El.disabled = entries.length === 0;
+        if (t1LabelEl) t1LabelEl.textContent = state.godTrait1 && pool[state.godTrait1] ? pool[state.godTrait1].label : '未選';
+        if (t2LabelEl) t2LabelEl.textContent = state.godTrait2 && pool[state.godTrait2] ? pool[state.godTrait2].label : '未選';
+        if (t1Btn) t1Btn.disabled = entries.length === 0;
+        if (t2Btn) t2Btn.disabled = entries.length === 0;
 
-        const sBonusObj = (GOD_SKILLS[state.godSkill] && GOD_SKILLS[state.godSkill].bonus) || {};
+        const sBonusObj = skillInfo.bonus || {};
         const t1BonusObj = (pool[state.godTrait1] && pool[state.godTrait1].bonus) || {};
         const t2BonusObj = (pool[state.godTrait2] && pool[state.godTrait2].bonus) || {};
 
@@ -708,18 +919,18 @@
         let html = '';
         for (let i = 0; i < state.count; i++) {
           const slot = state.slots[i];
-          const options = RACE_NAMES.map(function (r) {
-            return '<option value="' + r + '"' + (r === slot.race ? ' selected' : '') + '>' + r + '</option>';
-          }).join('');
           const disableMinus = isPure || slot.pct <= minPct;
           const disablePlus = isPure || slot.pct >= maxPct;
 
           html +=
             '<div class="flex items-center gap-2">' +
               '<span class="text-xs font-semibold text-slate-700 w-11 shrink-0">血脈' + (i + 1) + '</span>' +
-              '<select data-slot="' + i + '" class="race-select flex-1 min-w-0 rounded-xl border border-slate-300/80 px-2.5 py-2 text-sm bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-400">' +
-                options +
-              '</select>' +
+              '<button type="button" data-slot="' + i + '" class="race-trigger flex-1 min-w-0 flex items-center justify-between gap-1.5 rounded-xl border border-slate-300/80 px-2.5 py-2 text-sm bg-white/85 hover:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 transition active:scale-[0.99] cursor-pointer text-left">' +
+                '<span class="truncate font-medium text-slate-800">' + slot.race + '</span>' +
+                '<svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">' +
+                  '<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />' +
+                '</svg>' +
+              '</button>' +
               '<button type="button" data-delta="-10" data-slot="' + i + '"' + (disableMinus ? ' disabled' : '') + ' class="step-btn w-8 h-9 rounded-xl bg-rose-500 text-white font-bold text-base flex items-center justify-center transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">-</button>' +
               '<span class="w-11 text-center text-sm font-mono font-semibold text-slate-800">' + slot.pct + '%</span>' +
               '<button type="button" data-delta="10" data-slot="' + i + '"' + (disablePlus ? ' disabled' : '') + ' class="step-btn w-8 h-9 rounded-xl bg-blue-500 text-white font-bold text-base flex items-center justify-center transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">+</button>' +
@@ -727,12 +938,9 @@
         }
         container.innerHTML = html;
 
-        container.querySelectorAll('.race-select').forEach(function (sel) {
-          sel.addEventListener('change', function (e) {
-            const idx = Number(e.target.dataset.slot);
-            state.slots[idx].race = e.target.value;
-            syncGodOptions();
-            render();
+        container.querySelectorAll('.race-trigger').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openRacePicker(Number(btn.dataset.slot));
           });
         });
 
@@ -904,22 +1112,17 @@
           });
         });
 
-        document.getElementById('god-skill-select').addEventListener('change', function (e) {
-          state.godSkill = e.target.value;
-          syncGodOptions();
-          render();
+        document.getElementById('god-skill-trigger').addEventListener('click', openGodSkillPicker);
+        document.getElementById('god-trait1-trigger').addEventListener('click', function () {
+          openGodTraitPicker(1);
+        });
+        document.getElementById('god-trait2-trigger').addEventListener('click', function () {
+          openGodTraitPicker(2);
         });
 
-        document.getElementById('god-trait1-select').addEventListener('change', function (e) {
-          state.godTrait1 = e.target.value;
-          syncGodOptions();
-          render();
-        });
-
-        document.getElementById('god-trait2-select').addEventListener('change', function (e) {
-          state.godTrait2 = e.target.value;
-          syncGodOptions();
-          render();
+        document.getElementById('picker-close-btn').addEventListener('click', closePicker);
+        document.getElementById('picker-modal').addEventListener('click', function (e) {
+          if (e.target === e.currentTarget) closePicker();
         });
 
         document.getElementById('btn-male').addEventListener('click', function () {
@@ -947,3 +1150,4 @@
   </script>
 </body>
 </html>
+```

@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>角色六圍成長計算器</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bs-body-bg: #0f0f12;
+      --bs-body-color: #ffffff;
+      --bs-border-color: rgba(255, 255, 255, 0.22);
+      --bs-card-bg: rgba(20, 20, 26, 0.68);
+      --bs-table-bg: transparent;
+      --bs-table-color: #ffffff;
+      --bs-table-striped-bg: rgba(255, 255, 255, 0.05);
+      --bs-table-hover-bg: rgba(255, 255, 255, 0.12);
+      --bs-table-border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #0f0f12 !important;
+      background-image: linear-gradient(rgba(10, 10, 14, 0.62), rgba(10, 10, 14, 0.72)), url('./bg-map.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      color: #ffffff !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, h4, h5, h6, p, label, span, div, td, th, li, option, select, input, button {
+      color: #ffffff !important;
+    }
+
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px;
+      padding-top: 16px;
+    }
+
+    /* 懸浮音樂開關 */
+    .bgm-toggle-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 1040;
+      background-color: rgba(20, 20, 26, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff !important;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .card {
+      background-color: rgba(20, 20, 26, 0.68) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-header {
+      background-color: rgba(35, 35, 44, 0.72) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
+      border-radius: 14px 14px 0 0 !important;
+      padding: 10px 14px;
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    /* 輸入框與下拉選單 */
+    .form-control, .form-select {
+      background-color: rgba(255, 255, 255, 0.1) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .form-control:read-only {
+      background-color: rgba(255, 255, 255, 0.05) !important;
+      color: #d4d4d8 !important;
+    }
+
+    .form-control:focus, .form-select:focus {
+      background-color: rgba(255, 255, 255, 0.16) !important;
+      border-color: #c084fc !important;
+      box-shadow: 0 0 0 0.2rem rgba(192, 132, 252, 0.28) !important;
+      color: #ffffff !important;
+    }
+
+    .form-control::placeholder {
+      color: #d4d4d8 !important;
+    }
+
+    .form-select option, .form-select optgroup {
+      background-color: #1f1f26 !important;
+      color: #ffffff !important;
+    }
+
+    /* 轉職分類篩選按鈕 */
+    .tier-btn {
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff !important;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tier-btn.active {
+      background-color: #7c3aed !important;
+      border-color: #c084fc !important;
+      color: #ffffff !important;
+    }
+
+    .tier-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      margin-left: 4px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .tier-1 { background-color: #0284c7; color: #ffffff !important; }
+    .tier-2 { background-color: #059669; color: #ffffff !important; }
+    .tier-3 { background-color: #9333ea; color: #ffffff !important; }
+
+    /* 職業成長表容器（支援手機直向橫滑與凍結首欄） */
+    .job-table-wrap {
+      max-height: 55vh;
+      overflow-y: auto;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 0 0 14px 14px;
+    }
+
+    #jobTable {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin: 0;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #jobTable thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background-color: rgba(30, 30, 38, 0.96) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25) !important;
+      padding: 8px 6px;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    #jobTable thead th:first-child {
+      left: 0;
+      z-index: 4;
+      text-align: left;
+      min-width: 118px;
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    #jobTable tbody td {
+      background-color: rgba(18, 18, 24, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 7px 6px;
+      white-space: nowrap;
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    #jobTable tbody tr:nth-child(even) td {
+      background-color: rgba(255, 255, 255, 0.04);
+    }
+
+    #jobTable tbody td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background-color: rgba(22, 22, 28, 0.92);
+      text-align: left;
+      min-width: 118px;
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+      font-weight: 500;
+    }
+
+    #jobTable tbody tr {
+      cursor: pointer;
+    }
+
+    #jobTable tbody tr:hover td {
+      background-color: rgba(255, 255, 255, 0.14) !important;
+    }
+
+    #jobTable tbody tr.row-selected td {
+      background-color: rgba(109, 40, 217, 0.72) !important;
+    }
+
+    .sortable { cursor: pointer; user-select: none; }
+    .sortable.asc::after { content: " ▲"; font-size: 0.7em; color: #facc15; }
+    .sortable.desc::after { content: " ▼"; font-size: 0.7em; color: #facc15; }
+
+    /* 神子之技按鈕卡片 */
+    .divine-box {
+      background-color: rgba(120, 53, 15, 0.35);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .divine-badge {
+      display: inline-block;
+      background-color: rgba(120, 53, 15, 0.75);
+      border: 1px solid #f59e0b;
+      color: #fde68a !important;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* 多職業路徑列 */
+    .path-row {
+      background-color: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .path-grid {
+      display: grid;
+      grid-template-columns: 1fr 70px 70px auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    @media (max-width: 576px) {
+      .path-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .path-grid .path-job-col {
+        grid-column: 1 / -1;
+      }
+      .path-grid .path-del-col {
+        grid-column: 1 / -1;
+      }
+      .path-grid .path-del-col button {
+        width: 100%;
+      }
+    }
+
+    /* 結果表格 */
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 0;
+    }
+
+    .result-table th, .result-table td {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 7px 6px;
+      text-align: right;
+      white-space: nowrap;
+      background-color: rgba(18, 18, 24, 0.45);
+    }
+
+    .result-table th:first-child, .result-table td:first-child {
+      text-align: left;
+    }
+
+    .result-table thead th {
+      background-color: rgba(40, 40, 50, 0.78);
+    }
+
+    .highlight-max td {
+      background-color: rgba(109, 40, 217, 0.68) !important;
+      font-weight: 700;
+    }
+
+    /* 神子之技彈窗 */
+    .modal-backdrop-custom {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.78);
+      z-index: 1050;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop-custom.show {
+      display: flex;
+    }
+
+    .modal-panel {
+      background-color: rgba(26, 26, 34, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .divine-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .divine-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #jobTable { font-size: 0.75rem; }
+      #jobTable thead th, #jobTable tbody td { padding: 6px 4px; }
+      .result-table { font-size: 0.78rem; }
+      .result-table th, .result-table td { padding: 6px 4px; }
+    }
+
+    .divine-option {
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .divine-option:hover {
+      background-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .divine-option.active {
+      background-color: #2563eb;
+      border-color: #60a5fa;
+    }
+
+    .divine-option .d-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .divine-option .d-desc {
+      font-size: 0.72rem;
+      color: #e4e4e7 !important;
+      margin-top: 2px;
+    }
+
+    .attr-sub-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .text-outfield { color: #38bdf8 !important; }
+    .text-infield { color: #fbbf24 !important; }
+    .text-muted-light { color: #d4d4d8 !important; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<!-- 背景音樂（固定讀取 ./bgm.mp3，首次觸碰頁面自動播放） -->
+<audio id="bgmAudio" src="./bgm.mp3" loop preload="auto"></audio>
+<button type="button" class="bgm-toggle-btn" id="bgmToggleBtn">🔇 音樂：關</button>
+
+<div class="app-container">
+  <h2 class="text-center fw-bold mb-3">角色六圍成長計算器</h2>
+
+  <div class="row g-3">
+    <!-- 左側：職業成長表（一轉/二轉/三轉分類篩選 + 排序） -->
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <strong>職業成長表（點屬性排序 / 點列選擇）</strong>
+            <span class="text-muted-light" id="jobCount">共 50 個職業</span>
+          </div>
+          <div class="d-flex gap-2 flex-wrap" id="tierFilters">
+            <button type="button" class="tier-btn active" data-tier="all">全部</button>
+            <button type="button" class="tier-btn" data-tier="1">一轉</button>
+            <button type="button" class="tier-btn" data-tier="2">二轉</button>
+            <button type="button" class="tier-btn" data-tier="3">三轉</button>
+          </div>
+        </div>
+        <div class="job-table-wrap">
+          <table id="jobTable">
+            <thead>
+              <tr>
+                <th>職業</th>
+                <th class="sortable desc" data-col="force">力</th>
+                <th class="sortable" data-col="tech">技</th>
+                <th class="sortable" data-col="agi">敏</th>
+                <th class="sortable" data-col="body">體</th>
+                <th class="sortable" data-col="sense">感</th>
+                <th class="sortable" data-col="will">意</th>
+              </tr>
+            </thead>
+            <tbody id="jobBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側：輸入區、單/多職業切換、結果區 -->
+    <div class="col-lg-7">
+      <!-- 輸入卡片 -->
+      <div class="card">
+        <div class="card-body">
+          <h5 class="fw-bold mb-2">角色潛力</h5>
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label mb-1 small">力量</label><input type="number" step="0.0001" id="baseForce" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">體質</label><input type="number" step="0.0001" id="baseBody" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">技巧</label><input type="number" step="0.0001" id="baseTech" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">感知</label><input type="number" step="0.0001" id="baseSense" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">敏捷</label><input type="number" step="0.0001" id="baseAgi" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">意志</label><input type="number" step="0.0001" id="baseWill" class="form-control" value="0"></div>
+          </div>
+
+          <hr class="my-3 border-light opacity-25">
+          <h5 class="fw-bold mb-2">角色1級新兵屬性</h5>
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label mb-1 small">力量點數</label><input type="number" id="pointForce" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">體質點數</label><input type="number" id="pointBody" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">技巧點數</label><input type="number" id="pointTech" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">感知點數</label><input type="number" id="pointSense" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">敏捷點數</label><input type="number" id="pointAgi" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">意志點數</label><input type="number" id="pointWill" class="form-control" value="0"></div>
+          </div>
+
+          <hr class="my-3 border-light opacity-25">
+          <h5 class="fw-bold mb-2">特性百分比加成</h5>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="form-label mb-1 small">力量 %</label><input type="number" step="0.01" id="percentForce" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">體質 %</label><input type="number" step="0.01" id="percentBody" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">技巧 %</label><input type="number" step="0.01" id="percentTech" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">感知 %</label><input type="number" step="0.01" id="percentSense" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">敏捷 %</label><input type="number" step="0.01" id="percentAgi" class="form-control" value="0"></div>
+            <div class="col-6"><label class="form-label mb-1 small">意志 %</label><input type="number" step="0.01" id="percentWill" class="form-control" value="0"></div>
+          </div>
+
+          <div class="mb-3">
+            <div class="small fw-bold mb-1">神子之技 <span class="text-muted-light">（僅計算於場內屬性，直乘等級並套用特性%）</span></div>
+            <div class="divine-box">
+              <div>
+                <div class="fw-bold" id="divineNameDisplay">未選</div>
+                <div class="text-muted-light" id="divineDescDisplay">不套用神子之技加成</div>
+              </div>
+              <button type="button" class="btn btn-warning btn-sm fw-bold" id="openDivineBtn" style="color:#111 !important;">點擊選擇</button>
+            </div>
+          </div>
+
+          <!-- 單職業選擇列 -->
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top border-light border-opacity-25">
+            <div class="d-flex align-items-center gap-2 flex-grow-1" id="singleJobRow">
+              <span class="fw-bold text-nowrap">已選職業：</span>
+              <select id="singleJobSelect" class="form-select form-select-sm" style="max-width: 210px;"></select>
+            </div>
+            <button type="button" class="btn btn-outline-info btn-sm fw-bold" id="toggleMultiModeBtn">開啟多職業成長</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 多職業成長選擇卡片（預設隱藏，按按鈕展開） -->
+      <div class="card" id="multiJobCard" style="display:none;">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <strong>多職業成長選擇（等級自動銜接）</strong>
+        </div>
+        <div class="card-body">
+          <div class="text-muted-light mb-2">
+            第一段固定從 1 級開始，後續每個職業的開始等級會自動銜接上一個職業的結束等級（上限 150 級）。
+          </div>
+          <div id="pathList"></div>
+
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <button type="button" class="btn btn-success btn-sm fw-bold" id="addPathBtn">＋ 添加職業</button>
+            <button type="button" class="btn btn-outline-light btn-sm" id="resetBtn">重置頁面數據</button>
+            <button type="button" class="btn btn-primary btn-sm fw-bold ms-auto" id="calcBtn">開始計算</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 計算結果區 -->
+      <div class="card" id="resultArea">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h5 class="fw-bold mb-0"><span id="resultLvTitle">150</span>級屬性（未包含轉職加成）</h5>
+            <span class="divine-badge" id="resultDivineBadge" style="display:none;"></span>
+          </div>
+          <div class="text-muted-light mb-3" id="pathSummary">目前職業：新兵 (1→150級)</div>
+
+          <div class="attr-sub-title text-outfield" id="outfieldTitle">最終六圍</div>
+          <div class="table-responsive mb-3">
+            <table class="result-table" id="outfieldTable">
+              <thead>
+                <tr>
+                  <th>屬性</th>
+                  <th>基礎點數</th>
+                  <th>成長值</th>
+                  <th>最終</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div id="infieldSection" style="display:none;">
+            <div class="attr-sub-title text-infield" id="infieldTitle">場內屬性（含神子之技）</div>
+            <div class="table-responsive mb-3">
+              <table class="result-table" id="infieldTable">
+                <thead>
+                  <tr>
+                    <th>屬性</th>
+                    <th>神子加成</th>
+                    <th>場外最終</th>
+                    <th>場內最終</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <hr class="my-3 border-light opacity-25">
+          <h6 class="fw-bold mb-2">自訂目標等級（1～150 級）</h6>
+          <div class="d-flex gap-2 align-items-center" style="max-width: 260px;">
+            <input type="number" id="customLevel" class="form-control form-control-sm" placeholder="1～150" min="1" max="150" value="150">
+            <button type="button" class="btn btn-outline-light btn-sm" id="calcCustomBtn" style="white-space:nowrap;">計算</button>
+          </div>
+          <div id="customLevelMsg" class="text-muted-light mt-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 神子之技選擇彈窗 -->
+<div class="modal-backdrop-custom" id="divineModal">
+  <div class="modal-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold mb-0">選擇神子之技</h5>
+      <button type="button" class="btn btn-sm btn-outline-light" id="closeDivineBtn">關閉</button>
+    </div>
+    <div class="divine-grid" id="divineGrid"></div>
+  </div>
+</div>
+
+<script>
+// 完整 50 個職業數據（含一轉/二轉/三轉分類 + 新職業 長生禁軍）
+const jobs = [
+  // 一轉 (6)
+  { tier: 1, name: "新兵", force: 0.1212, tech: 0.1212, agi: 0.1212, body: 0.1212, sense: 0, will: 0 },
+  { tier: 1, name: "見習騎士", force: 0.2263, tech: 0.1616, agi: 0.097, body: 0.1616, sense: 0, will: 0 },
+  { tier: 1, name: "獵人", force: 0.1131, tech: 0.2424, agi: 0.1939, body: 0.097, sense: 0, will: 0 },
+  { tier: 1, name: "輕步兵", force: 0.2101, tech: 0.1131, agi: 0.2263, body: 0.097, sense: 0, will: 0 },
+  { tier: 1, name: "重步兵", force: 0.1939, tech: 0.1616, agi: 0.0646, body: 0.2263, sense: 0, will: 0 },
+  { tier: 1, name: "自學巫師", force: 0, tech: 0.1616, agi: 0.0323, body: 0.0646, sense: 0.1939, will: 0.1939 },
+
+  // 二轉 (10)
+  { tier: 2, name: "輕騎兵", force: 0.4364, tech: 0.5455, agi: 0.1455, body: 0.3273, sense: 0, will: 0 },
+  { tier: 2, name: "重騎兵", force: 0.5455, tech: 0.2545, agi: 0.1455, body: 0.5091, sense: 0, will: 0 },
+  { tier: 2, name: "弓箭手", force: 0.2545, tech: 0.5818, agi: 0.4727, body: 0.1455, sense: 0, will: 0 },
+  { tier: 2, name: "弩手", force: 0.3273, tech: 0.5455, agi: 0.1455, body: 0.4364, sense: 0, will: 0 },
+  { tier: 2, name: "勇士", force: 0.5818, tech: 0.1455, agi: 0.4, body: 0.3273, sense: 0, will: 0 },
+  { tier: 2, name: "斥候", force: 0.2545, tech: 0.4, agi: 0.5818, body: 0.2182, sense: 0, will: 0 },
+  { tier: 2, name: "方陣步兵", force: 0.3273, tech: 0.4727, agi: 0.1455, body: 0.5091, sense: 0, will: 0 },
+  { tier: 2, name: "重甲槍兵", force: 0.4727, tech: 0.2545, agi: 0.1455, body: 0.5818, sense: 0, will: 0 },
+  { tier: 2, name: "德魯伊", force: 0, tech: 0, agi: 0.0727, body: 0.2182, sense: 0.7273, will: 0.4364 },
+  { tier: 2, name: "牧師", force: 0, tech: 0, agi: 0.0727, body: 0.1455, sense: 0.5091, will: 0.7273 },
+
+  // 三轉 (34)
+  { tier: 3, name: "皇家騎兵", force: 0.7758, tech: 0.9697, agi: 0.2586, body: 0.5818, sense: 0, will: 0 },
+  { tier: 3, name: "掠襲騎兵", force: 0.7111, tech: 0.3879, agi: 0.9697, body: 0.5172, sense: 0, will: 0 },
+  { tier: 3, name: "重裝騎兵", force: 1.099, tech: 0.3879, agi: 0.1939, body: 0.9051, sense: 0, will: 0 },
+  { tier: 3, name: "統御騎士", force: 0.5818, tech: 0.7758, agi: 0.1293, body: 0.6465, sense: 0, will: 0.4525 },
+  { tier: 3, name: "恐懼騎士", force: 1.0343, tech: 0.2586, agi: 0.5172, body: 0.7758, sense: 0, will: 0 },
+  { tier: 3, name: "天啟騎士", force: 0, tech: 0, agi: 0, body: 0.8404, sense: 0.4525, will: 1.2929 },
+  { tier: 3, name: "翼騎兵", force: 1.099, tech: 0.1939, agi: 0.2585, body: 1.0343, sense: 0, will: 0 },
+  { tier: 3, name: "曙光騎兵", force: 0.9696, tech: 0.905, agi: 0.2585, body: 0.4525, sense: 0, will: 0 },
+  { tier: 3, name: "長弓手", force: 0.8404, tech: 1.099, agi: 0.3879, body: 0.2586, sense: 0, will: 0 },
+  { tier: 3, name: "遊俠", force: 0.4525, tech: 1.0343, agi: 0.8404, body: 0.2586, sense: 0, will: 0 },
+  { tier: 3, name: "盾弩手", force: 0.5818, tech: 0.9697, agi: 0.2586, body: 0.7758, sense: 0, will: 0 },
+  { tier: 3, name: "重弩手", force: 0.7111, tech: 0.7758, agi: 0.1939, body: 0.9051, sense: 0, will: 0 },
+  { tier: 3, name: "叢林獵手", force: 0.5171, tech: 0.905, agi: 0.9696, body: 0.1939, sense: 0, will: 0 },
+  { tier: 3, name: "魔弓手", force: 0, tech: 0, agi: 0.2617, body: 0.1962, sense: 1.2283, will: 0.9083 },
+  { tier: 3, name: "狂戰士", force: 1.0343, tech: 0.2586, agi: 0.7111, body: 0.5818, sense: 0, will: 0 },
+  { tier: 3, name: "大劍士", force: 0.9697, tech: 0.7758, agi: 0.3232, body: 0.5172, sense: 0, will: 0 },
+  { tier: 3, name: "刺客", force: 0.2586, tech: 0.9697, agi: 1.099, body: 0.2586, sense: 0, will: 0 },
+  { tier: 3, name: "劍聖", force: 0.7758, tech: 0.5818, agi: 1.0343, body: 0.1939, sense: 0, will: 0 },
+  { tier: 3, name: "決鬥士", force: 0.5818, tech: 1.0343, agi: 0.6465, body: 0.3232, sense: 0, will: 0 },
+  { tier: 3, name: "暗影刀客", force: 0.5818, tech: 0, agi: 0.6465, body: 0.2263, sense: 1.1313, will: 0 },
+  { tier: 3, name: "王室禁衛", force: 0.5818, tech: 0.8404, agi: 0.1939, body: 0.9697, sense: 0, will: 0 },
+  { tier: 3, name: "鐵甲軍士", force: 0.8404, tech: 0.4525, agi: 0.1939, body: 1.099, sense: 0, will: 0 },
+  { tier: 3, name: "重甲僧侶", force: 0.3232, tech: 0.1939, agi: 0.1939, body: 0.8404, sense: 0.3879, will: 0.6465 },
+  { tier: 3, name: "聖堂鐵衛", force: 0.7758, tech: 0.3232, agi: 0.1939, body: 0.8404, sense: 0, will: 0.4525 },
+  { tier: 3, name: "神鷹侍衛", force: 0.4525, tech: 0.9697, agi: 0.4848, body: 0.6788, sense: 0, will: 0 },
+  { tier: 3, name: "勇士精英", force: 0.7111, tech: 0.905, agi: 0.0646, body: 0.905, sense: 0, will: 0 },
+  { tier: 3, name: "長生禁軍", force: 0.8607, tech: 0.4471, agi: 0.0893, body: 0.615, sense: 0, will: 0.6669 },
+  { tier: 3, name: "大德魯伊", force: 0, tech: 0, agi: 0.3232, body: 0.1939, sense: 1.2929, will: 0.7758 },
+  { tier: 3, name: "主教", force: 0, tech: 0, agi: 0.1293, body: 0.2586, sense: 0.9051, will: 1.2929 },
+  { tier: 3, name: "煉金術師", force: 0, tech: 0.5818, agi: 0.1939, body: 0.3879, sense: 0.5172, will: 0.9051 },
+  { tier: 3, name: "吟遊詩人", force: 0, tech: 0, agi: 0.5818, body: 0.2586, sense: 1.2929, will: 0.4525 },
+  { tier: 3, name: "帝國密使", force: 0, tech: 0, agi: 0, body: 0.3232, sense: 1.1313, will: 1.1313 },
+  { tier: 3, name: "內宗劍聖", force: 0, tech: 0.9051, agi: 1.0343, body: 0.1293, sense: 0.5172, will: 0 },
+  { tier: 3, name: "誓約騎士", force: 0, tech: 0.1939, agi: 0.1293, body: 1.2283, sense: 1.0343, will: 0 }
+];
+
+// 神子之技（16 種）
+const divineSkills = [
+  { name: "未選", desc: "不套用神子之技加成", force: 0, tech: 0, agi: 0, body: 0, sense: 0, will: 0 },
+  { name: "塞寧之技", desc: "1.6力, 1.5技, 0.6體", force: 1.6, tech: 1.5, agi: 0, body: 0.6, sense: 0, will: 0 },
+  { name: "永晝之技", desc: "1.6力, 1.5技, 0.6體", force: 1.6, tech: 1.5, agi: 0, body: 0.6, sense: 0, will: 0 },
+  { name: "希爾之技", desc: "1.7體, 1.4技, 0.6力", force: 0.6, tech: 1.4, agi: 0, body: 1.7, sense: 0, will: 0 },
+  { name: "佩爾之技", desc: "1.8技, 1.2力, 0.6感", force: 1.2, tech: 1.8, agi: 0, body: 0, sense: 0.6, will: 0 },
+  { name: "詛咒之技", desc: "1.8技, 1.2力, 0.6感", force: 1.2, tech: 1.8, agi: 0, body: 0, sense: 0.6, will: 0 },
+  { name: "切瓦之技", desc: "1.7力, 0.6技, 1.4體", force: 1.7, tech: 0.6, agi: 0, body: 1.4, sense: 0, will: 0 },
+  { name: "海族之技", desc: "1.7力, 0.6技, 1.4體", force: 1.7, tech: 0.6, agi: 0, body: 1.4, sense: 0, will: 0 },
+  { name: "弗萊之技", desc: "1.8體, 1.4力, 0.5技", force: 1.4, tech: 0.5, agi: 0, body: 1.8, sense: 0, will: 0 },
+  { name: "法拉之技", desc: "1.7技, 1.5敏, 0.5力", force: 0.5, tech: 1.7, agi: 1.5, body: 0, sense: 0, will: 0 },
+  { name: "古特之技", desc: "1.8力, 0.4體, 1.4敏", force: 1.8, tech: 0, agi: 1.4, body: 0.4, sense: 0, will: 0 },
+  { name: "奈莎之技", desc: "1.8感, 1.0意, 0.8敏", force: 0, tech: 0, agi: 0.8, body: 0, sense: 1.8, will: 1.0 },
+  { name: "正義誓約", desc: "1.7技, 1.3力, 0.6體", force: 1.3, tech: 1.7, agi: 0, body: 0.6, sense: 0, will: 0 },
+  { name: "無拘之魂", desc: "1.7力, 1.3技, 0.6敏", force: 1.7, tech: 1.3, agi: 0.6, body: 0, sense: 0, will: 0 },
+  { name: "希望契約", desc: "1.7感, 1.3意, 0.6敏", force: 0, tech: 0, agi: 0.6, body: 0, sense: 1.7, will: 1.3 },
+  { name: "同心護佑", desc: "1.7意, 1.3感, 0.6體", force: 0, tech: 0, agi: 0, body: 0.6, sense: 1.3, will: 1.7 }
+];
+
+const attrs = ["force", "tech", "agi", "body", "sense", "will"];
+const attrNames = { force: "力量", tech: "技巧", agi: "敏捷", body: "體質", sense: "感知", will: "意志" };
+
+let currentTier = "all";
+let currentSort = { col: "force", dir: -1 };
+let selectedDivine = divineSkills[0];
+let isMultiMode = false;
+let singleJobName = "新兵";
+let jobPaths = [{ jobName: "新兵", from: 1, to: 150 }];
+
+function getTierBadgeHTML(tier) {
+  if (tier === 1) return '<span class="tier-badge tier-1">一轉</span>';
+  if (tier === 2) return '<span class="tier-badge tier-2">二轉</span>';
+  return '<span class="tier-badge tier-3">三轉</span>';
+}
+
+function getJobOptionsHTML(selectedName) {
+  const groups = [
+    { tier: 1, label: "── 一轉職業 ──" },
+    { tier: 2, label: "── 二轉職業 ──" },
+    { tier: 3, label: "── 三轉職業 ──" }
+  ];
+  return groups.map(g => {
+    const opts = jobs.filter(j => j.tier === g.tier).map(j =>
+      `<option value="${j.name}" ${j.name === selectedName ? "selected" : ""}>${j.name}</option>`
+    ).join("");
+    return `<optgroup label="${g.label}">${opts}</optgroup>`;
+  }).join("");
+}
+
+function syncPathsChain() {
+  if (jobPaths.length === 0) jobPaths = [{ jobName: singleJobName, from: 1, to: 150 }];
+  jobPaths[0].from = 1;
+  for (let i = 0; i < jobPaths.length; i++) {
+    if (i > 0) jobPaths[i].from = jobPaths[i - 1].to;
+    let toVal = parseInt(jobPaths[i].to, 10);
+    if (isNaN(toVal)) toVal = 150;
+    toVal = Math.max(jobPaths[i].from, Math.min(150, toVal));
+    jobPaths[i].to = toVal;
+  }
+}
+
+function renderSingleSelect() {
+  const sel = document.getElementById("singleJobSelect");
+  sel.innerHTML = getJobOptionsHTML(singleJobName);
+}
+
+function renderJobTable() {
+  const filtered = currentTier === "all" ? jobs : jobs.filter(j => String(j.tier) === String(currentTier));
+  const sorted = [...filtered].sort((a, b) => currentSort.dir * (a[currentSort.col] - b[currentSort.col]));
+  const tbody = document.getElementById("jobBody");
+  const activeName = isMultiMode
+    ? (jobPaths.length > 0 ? jobPaths[jobPaths.length - 1].jobName : singleJobName)
+    : singleJobName;
+
+  tbody.innerHTML = sorted.map(job => `
+    <tr data-name="${job.name}" class="${job.name === activeName ? "row-selected" : ""}">
+      <td>${job.name}${getTierBadgeHTML(job.tier)}</td>
+      <td>${job.force.toFixed(4)}</td>
+      <td>${job.tech.toFixed(4)}</td>
+      <td>${job.agi.toFixed(4)}</td>
+      <td>${job.body.toFixed(4)}</td>
+      <td>${job.sense.toFixed(4)}</td>
+      <td>${job.will.toFixed(4)}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("jobCount").textContent = `共 ${sorted.length} 個職業`;
+}
+
+function renderPaths() {
+  syncPathsChain();
+  const container = document.getElementById("pathList");
+  container.innerHTML = jobPaths.map((p, idx) => `
+    <div class="path-row" data-idx="${idx}">
+      <div class="path-grid">
+        <div class="path-job-col">
+          <label class="form-label mb-1 small">職業名稱</label>
+          <select class="form-select form-select-sm path-job">${getJobOptionsHTML(p.jobName)}</select>
+        </div>
+        <div>
+          <label class="form-label mb-1 small">從</label>
+          <input type="number" class="form-control form-control-sm path-from" min="1" max="150" value="${p.from}" readonly>
+        </div>
+        <div>
+          <label class="form-label mb-1 small">到</label>
+          <input type="number" class="form-control form-control-sm path-to" min="1" max="150" value="${p.to}">
+        </div>
+        <div class="path-del-col">
+          <button type="button" class="btn btn-danger btn-sm path-del" ${jobPaths.length <= 1 ? "disabled" : ""}>刪除</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  container.querySelectorAll(".path-row").forEach(row => {
+    const idx = parseInt(row.dataset.idx, 10);
+    row.querySelector(".path-job").addEventListener("change", e => {
+      jobPaths[idx].jobName = e.target.value;
+      renderJobTable();
+      calculate();
+    });
+    row.querySelector(".path-to").addEventListener("change", e => {
+      let v = parseInt(e.target.value, 10) || jobPaths[idx].from;
+      v = Math.max(jobPaths[idx].from, Math.min(150, v));
+      jobPaths[idx].to = v;
+      syncPathsChain();
+      renderPaths();
+      calculate();
+    });
+    row.querySelector(".path-del").addEventListener("click", () => {
+      if (jobPaths.length > 1) {
+        jobPaths.splice(idx, 1);
+        syncPathsChain();
+        renderPaths();
+        renderJobTable();
+        calculate();
+      }
+    });
+  });
+}
+
+// 60級分界成長係數（150級 = 91.5）
+function coeff(lv) {
+  lv = Math.max(0, Math.min(150, lv));
+  return Math.min(lv, 60) + 0.35 * Math.max(0, lv - 60);
+}
+
+function getVal(id) {
+  return parseFloat(document.getElementById(id).value) || 0;
+}
+
+function cap(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function calculate(overrideTargetLv = null) {
+  const base = {}, point = {}, percent = {};
+  attrs.forEach(k => {
+    const c = cap(k);
+    base[k] = getVal("base" + c);
+    point[k] = getVal("point" + c);
+    percent[k] = getVal("percent" + c) / 100;
+  });
+
+  let targetLv = 150;
+  if (overrideTargetLv !== null) {
+    targetLv = Math.max(1, Math.min(150, overrideTargetLv));
+  } else {
+    const customVal = parseInt(document.getElementById("customLevel").value, 10);
+    if (!isNaN(customVal) && customVal >= 1 && customVal <= 150) targetLv = customVal;
+  }
+
+  const rawGrowth = { force: 0, tech: 0, agi: 0, body: 0, sense: 0, will: 0 };
+  const summaryParts = [];
+
+  if (!isMultiMode) {
+    const job = jobs.find(j => j.name === singleJobName) || jobs[0];
+    const c = coeff(targetLv);
+    attrs.forEach(k => {
+      rawGrowth[k] = (base[k] + (job[k] || 0)) * c;
+    });
+    summaryParts.push(`${job.name} (1→${targetLv}級)`);
+  } else {
+    syncPathsChain();
+    let maxReached = 0;
+    jobPaths.forEach((p, idx) => {
+      const from = p.from;
+      const to = overrideTargetLv !== null ? Math.min(p.to, targetLv) : p.to;
+      if (from > to) return;
+      const job = jobs.find(j => j.name === p.jobName) || jobs[0];
+      const segCoeff = idx === 0 ? coeff(to) : Math.max(0, coeff(to) - coeff(from));
+      attrs.forEach(k => {
+        rawGrowth[k] += (base[k] + (job[k] || 0)) * segCoeff;
+      });
+      maxReached = Math.max(maxReached, to);
+      summaryParts.push(`${job.name} (${from}→${to}級)`);
+    });
+    if (overrideTargetLv === null && maxReached > 0) targetLv = maxReached;
+  }
+
+  const outfield = {}, divineAdd = {}, infield = {};
+  attrs.forEach(k => {
+    const growthWithPct = rawGrowth[k] * (1 + percent[k]);
+    outfield[k] = point[k] + growthWithPct;
+    divineAdd[k] = (selectedDivine[k] || 0) * targetLv * (1 + percent[k]);
+    infield[k] = outfield[k] + divineAdd[k];
+  });
+
+  document.getElementById("resultLvTitle").textContent = targetLv;
+  document.getElementById("pathSummary").textContent = summaryParts.length ? `升級路徑：${summaryParts.join(" → ")}` : "尚未設定職業路徑";
+
+  const hasDivine = selectedDivine.name !== "未選";
+  const badge = document.getElementById("resultDivineBadge");
+  if (hasDivine) {
+    badge.style.display = "inline-block";
+    badge.textContent = `神子之技：${selectedDivine.name}`;
+    document.getElementById("outfieldTitle").textContent = "場外屬性（未含神子之技）";
+    document.getElementById("infieldSection").style.display = "block";
+    document.getElementById("infieldTitle").textContent = `場內屬性（含${selectedDivine.name}）`;
+  } else {
+    badge.style.display = "none";
+    document.getElementById("outfieldTitle").textContent = "最終六圍";
+    document.getElementById("infieldSection").style.display = "none";
+  }
+
+  const maxOut = Math.max(...attrs.map(k => outfield[k]));
+  document.querySelector("#outfieldTable tbody").innerHTML = attrs.map(k => `
+    <tr class="${outfield[k] === maxOut && maxOut > 0 ? "highlight-max" : ""}">
+      <td>${attrNames[k]}</td>
+      <td>${point[k].toFixed(0)}</td>
+      <td>${(rawGrowth[k] * (1 + percent[k])).toFixed(2)}</td>
+      <td><b>${outfield[k].toFixed(2)}</b></td>
+    </tr>
+  `).join("");
+
+  if (hasDivine) {
+    const maxIn = Math.max(...attrs.map(k => infield[k]));
+    document.querySelector("#infieldTable tbody").innerHTML = attrs.map(k => `
+      <tr class="${infield[k] === maxIn && maxIn > 0 ? "highlight-max" : ""}">
+        <td>${attrNames[k]}</td>
+        <td>+${divineAdd[k].toFixed(2)}</td>
+        <td>${outfield[k].toFixed(2)}</td>
+        <td><b>${infield[k].toFixed(2)}</b></td>
+      </tr>
+    `).join("");
+  }
+}
+
+// 切換單職業 / 多職業模式
+document.getElementById("toggleMultiModeBtn").addEventListener("click", () => {
+  isMultiMode = !isMultiMode;
+  const multiCard = document.getElementById("multiJobCard");
+  const singleRow = document.getElementById("singleJobRow");
+  const toggleBtn = document.getElementById("toggleMultiModeBtn");
+  if (isMultiMode) {
+    multiCard.style.display = "block";
+    singleRow.style.opacity = "0.5";
+    toggleBtn.textContent = "切回單職業成長";
+    if (jobPaths.length === 1) jobPaths[0].jobName = singleJobName;
+    renderPaths();
+  } else {
+    multiCard.style.display = "none";
+    singleRow.style.opacity = "1";
+    toggleBtn.textContent = "開啟多職業成長";
+  }
+  renderJobTable();
+  calculate();
+});
+
+// 單職業下拉選單
+document.getElementById("singleJobSelect").addEventListener("change", e => {
+  singleJobName = e.target.value;
+  renderJobTable();
+  calculate();
+});
+
+// 轉職分類按鈕
+document.querySelectorAll(".tier-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tier-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTier = btn.dataset.tier;
+    renderJobTable();
+  });
+});
+
+// 表頭排序
+document.querySelectorAll("th.sortable").forEach(th => {
+  th.addEventListener("click", () => {
+    const col = th.dataset.col;
+    if (currentSort.col === col) currentSort.dir *= -1;
+    else { currentSort.col = col; currentSort.dir = -1; }
+    document.querySelectorAll("th.sortable").forEach(t => t.classList.remove("asc", "desc"));
+    th.classList.add(currentSort.dir === 1 ? "asc" : "desc");
+    renderJobTable();
+  });
+});
+
+// 點擊左側職業表
+document.getElementById("jobTable").addEventListener("click", e => {
+  const tr = e.target.closest("tbody tr");
+  if (!tr) return;
+  const name = tr.dataset.name;
+  if (!isMultiMode) {
+    singleJobName = name;
+    renderSingleSelect();
+  } else {
+    if (jobPaths.length === 0) jobPaths.push({ jobName: name, from: 1, to: 150 });
+    else jobPaths[jobPaths.length - 1].jobName = name;
+    renderPaths();
+  }
+  renderJobTable();
+  calculate();
+});
+
+// 添加職業段落（自動銜接）
+document.getElementById("addPathBtn").addEventListener("click", () => {
+  if (jobPaths.length === 0) {
+    jobPaths.push({ jobName: singleJobName, from: 1, to: 150 });
+  } else {
+    const last = jobPaths[jobPaths.length - 1];
+    if (last.to >= 150 && last.from < 150) {
+      const splitLv = last.from === 1 ? 60 : Math.floor((last.from + 150) / 2);
+      last.to = splitLv;
+      jobPaths.push({ jobName: "恐懼騎士", from: splitLv, to: 150 });
+    } else {
+      jobPaths.push({ jobName: "恐懼騎士", from: last.to, to: 150 });
+    }
+  }
+  syncPathsChain();
+  renderPaths();
+  renderJobTable();
+  calculate();
+});
+
+// 重置
+document.getElementById("resetBtn").addEventListener("click", () => {
+  attrs.forEach(k => {
+    const c = cap(k);
+    document.getElementById("base" + c).value = 0;
+    document.getElementById("point" + c).value = 0;
+    document.getElementById("percent" + c).value = 0;
+  });
+  selectedDivine = divineSkills[0];
+  document.getElementById("divineNameDisplay").textContent = selectedDivine.name;
+  document.getElementById("divineDescDisplay").textContent = selectedDivine.desc;
+  singleJobName = "新兵";
+  jobPaths = [{ jobName: "新兵", from: 1, to: 150 }];
+  document.getElementById("customLevel").value = 150;
+  document.getElementById("customLevelMsg").textContent = "";
+  renderSingleSelect();
+  renderPaths();
+  renderJobTable();
+  calculate();
+});
+
+// 計算與即時輸入監聽
+document.getElementById("calcBtn").addEventListener("click", () => calculate());
+document.querySelectorAll("input[id^='base'], input[id^='point'], input[id^='percent']").forEach(inp => {
+  inp.addEventListener("input", () => calculate());
+});
+
+// 自訂等級計算（限制 1~150）
+document.getElementById("calcCustomBtn").addEventListener("click", () => {
+  const inp = document.getElementById("customLevel");
+  const msg = document.getElementById("customLevelMsg");
+  let lv = parseInt(inp.value, 10);
+  if (isNaN(lv) || lv < 1) { lv = 1; msg.textContent = "已自動修正為最低等級 1 級。"; }
+  else if (lv > 150) { lv = 150; msg.textContent = "已自動修正為上限 150 級。"; }
+  else { msg.textContent = ""; }
+  inp.value = lv;
+  calculate(lv);
+});
+
+// 神子之技彈窗
+const divineModal = document.getElementById("divineModal");
+document.getElementById("openDivineBtn").addEventListener("click", () => {
+  const grid = document.getElementById("divineGrid");
+  grid.innerHTML = divineSkills.map(s => `
+    <div class="divine-option ${s.name === selectedDivine.name ? "active" : ""}" data-name="${s.name}">
+      <div class="d-name">${s.name}</div>
+      <div class="d-desc">${s.desc}</div>
+    </div>
+  `).join("");
+  grid.querySelectorAll(".divine-option").forEach(el => {
+    el.addEventListener("click", () => {
+      selectedDivine = divineSkills.find(s => s.name === el.dataset.name) || divineSkills[0];
+      document.getElementById("divineNameDisplay").textContent = selectedDivine.name;
+      document.getElementById("divineDescDisplay").textContent = selectedDivine.desc;
+      divineModal.classList.remove("show");
+      calculate();
+    });
+  });
+  divineModal.classList.add("show");
+});
+document.getElementById("closeDivineBtn").addEventListener("click", () => divineModal.classList.remove("show"));
+divineModal.addEventListener("click", e => { if (e.target === divineModal) divineModal.classList.remove("show"); });
+
+// BGM 首次觸碰自動播放與手動開關
+const bgmAudio = document.getElementById("bgmAudio");
+const bgmToggleBtn = document.getElementById("bgmToggleBtn");
+let bgmStarted = false;
+
+function updateBgmBtn() {
+  bgmToggleBtn.textContent = bgmAudio.paused ? "🔇 音樂：關" : "🔊 音樂：開";
+}
+
+function tryPlayBgmOnce() {
+  if (bgmStarted) return;
+  bgmStarted = true;
+  bgmAudio.play().then(updateBgmBtn).catch(() => {
+    bgmStarted = false;
+    updateBgmBtn();
+  });
+}
+
+document.addEventListener("pointerdown", tryPlayBgmOnce, { once: true });
+document.addEventListener("touchstart", tryPlayBgmOnce, { once: true });
+bgmToggleBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  if (bgmAudio.paused) {
+    bgmAudio.play().then(updateBgmBtn).catch(updateBgmBtn);
+  } else {
+    bgmAudio.pause();
+    updateBgmBtn();
+  }
+});
+
+// 初始化
+renderSingleSelect();
+renderPaths();
+renderJobTable();
+calculate();
+</script>
+</body>
+</html>

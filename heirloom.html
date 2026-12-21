@@ -32,7 +32,6 @@
             -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 9999px;
             background: #3b82f6; border: 3px solid #f8fafc; margin-top: -8px; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
         }
-        select option { background-color: #0f172a; color: #f8fafc; }
         .bgm-btn {
             border: 1.5px solid rgba(235, 198, 134, 0.55);
             background: rgba(24, 17, 11, 0.55);
@@ -49,6 +48,66 @@
             backdrop-filter: blur(6px);
         }
         .bgm-btn:active { transform: scale(0.95); }
+        .picker-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: rgba(2, 6, 23, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0.75rem;
+            padding: 0 0.75rem;
+            font-size: 0.875rem;
+            color: #ffffff;
+            outline: none;
+            backdrop-filter: blur(4px);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .picker-trigger:hover,
+        .picker-trigger:focus-visible {
+            border-color: #60a5fa;
+            background: rgba(2, 6, 23, 0.5);
+        }
+        .picker-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.85rem 0.65rem;
+            border-radius: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(30, 41, 59, 0.55);
+            color: #f8fafc;
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .picker-card:hover {
+            border-color: rgba(148, 163, 184, 0.6);
+            background: rgba(51, 65, 85, 0.7);
+        }
+        .picker-card:active { transform: scale(0.97); }
+        .picker-card.active {
+            background: #3b82f6;
+            border-color: #93c5fd;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+        }
+        .picker-card .pc-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+        .picker-card .pc-sub {
+            font-size: 0.72rem;
+            margin-top: 0.25rem;
+            color: #cbd5e1;
+            line-height: 1.25;
+        }
+        .picker-card.active .pc-sub {
+            color: #dbeafe;
+        }
     </style>
 </head>
 <body class="text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white text-shadow">
@@ -77,15 +136,23 @@
                     <input id="heirloomLevel" type="number" min="5" max="60" step="5" value="60" class="w-full h-11 bg-slate-950/35 border border-white/20 focus:border-blue-400 rounded-xl px-3 text-sm font-mono text-white outline-none backdrop-blur-sm">
                 </div>
                 <div>
-                    <label for="optimizeTargetStat" class="block text-xs font-semibold text-slate-200 mb-1">極限方向</label>
-                    <select id="optimizeTargetStat" class="w-full h-11 bg-slate-950/35 border border-white/20 focus:border-blue-400 rounded-xl px-3 text-sm text-white outline-none backdrop-blur-sm">
+                    <span class="block text-xs font-semibold text-slate-200 mb-1">極限方向</span>
+                    <button type="button" id="triggerTargetStat" class="picker-trigger h-11">
+                        <span id="triggerTargetStatText" class="truncate">敏</span>
+                        <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <select id="optimizeTargetStat" class="hidden" aria-hidden="true">
                         <option value="str">力</option><option value="dex">技</option><option value="agi" selected>敏</option>
                         <option value="vit">體</option><option value="per">感</option><option value="wil">意</option>
                     </select>
                 </div>
                 <div>
-                    <label for="weaponFilter" class="block text-xs font-semibold text-slate-200 mb-1">傳家寶武器</label>
-                    <select id="weaponFilter" class="w-full h-11 bg-slate-950/35 border border-white/20 focus:border-blue-400 rounded-xl px-2.5 text-sm text-white outline-none backdrop-blur-sm">
+                    <span class="block text-xs font-semibold text-slate-200 mb-1">傳家寶武器</span>
+                    <button type="button" id="triggerWeapon" class="picker-trigger h-11">
+                        <span id="triggerWeaponText" class="truncate">不限武器</span>
+                        <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <select id="weaponFilter" class="hidden" aria-hidden="true">
                         <option value="ALL">不限武器</option>
                     </select>
                 </div>
@@ -93,8 +160,12 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                 <div>
-                    <label for="armorFilter" class="block text-xs font-semibold text-slate-200 mb-1">傳家寶防具（與武器取交集）</label>
-                    <select id="armorFilter" class="w-full h-10 bg-slate-950/35 border border-white/20 focus:border-amber-400 rounded-xl px-3 text-sm text-white outline-none backdrop-blur-sm">
+                    <span class="block text-xs font-semibold text-slate-200 mb-1">傳家寶防具（與武器取交集）</span>
+                    <button type="button" id="triggerArmor" class="picker-trigger h-10">
+                        <span id="triggerArmorText" class="truncate">不限防具（全部）</span>
+                        <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <select id="armorFilter" class="hidden" aria-hidden="true">
                         <option value="ALL">不限防具（全部）</option>
                     </select>
                 </div>
@@ -176,11 +247,30 @@
         </section>
     </main>
 
+    <!-- 共用深色毛玻璃 2 欄卡片選擇彈窗 -->
+    <div id="pickerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="pickerModalTitle">
+        <div class="w-full max-w-md max-h-[82vh] flex flex-col rounded-2xl border border-white/15 bg-slate-900/95 shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
+                <h3 id="pickerModalTitle" class="text-base font-bold text-white tracking-wide">請選擇</h3>
+                <button type="button" id="pickerModalClose" class="px-3 py-1 rounded-lg border border-white/25 bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-100 transition cursor-pointer">關閉</button>
+            </div>
+            <div id="pickerModalGrid" class="p-3.5 grid grid-cols-2 gap-2.5 overflow-y-auto"></div>
+        </div>
+    </div>
+
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/80 backdrop-blur-md text-white text-xs font-medium px-4 py-2.5 rounded-full border border-white/25 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2"></div>
 
     <script>
         const STAT_KEYS = ['str', 'dex', 'agi', 'vit', 'per', 'wil'];
         const STAT_LABELS = { str: '力', dex: '技', agi: '敏', vit: '體', per: '感', wil: '意' };
+        const STAT_DESC = {
+            str: '極限力量方向',
+            dex: '極限技巧方向',
+            agi: '極限敏捷方向',
+            vit: '極限體質方向',
+            per: '極限感知方向',
+            wil: '極限意志方向'
+        };
         const STAT_COLORS = { str: 'text-rose-300', dex: 'text-amber-300', agi: 'text-emerald-300', vit: 'text-orange-300', per: 'text-sky-300', wil: 'text-purple-300' };
         const WEAPON_JOBS = {
             '單手劍': ['新兵','輕步兵','見習騎手','輕騎兵','勇士','斥候','方陣步兵','皇家騎兵','統御騎士','恐懼騎士','翼騎兵','曙光騎兵','劍聖','重步兵','王室禁衛','神鷹侍衛','勇士精英','聖堂鐵衛','內宗劍聖'],
@@ -283,6 +373,44 @@
             return Math.max(5, Math.min(60, Math.round(clamped / 5) * 5));
         }
 
+        function syncTriggerLabels() {
+            const tVal = document.getElementById('optimizeTargetStat').value;
+            const wVal = document.getElementById('weaponFilter').value;
+            const aVal = document.getElementById('armorFilter').value;
+            document.getElementById('triggerTargetStatText').textContent = STAT_LABELS[tVal] || tVal;
+            document.getElementById('triggerWeaponText').textContent = wVal === 'ALL' ? '不限武器' : wVal;
+            document.getElementById('triggerArmorText').textContent = aVal === 'ALL' ? '不限防具（全部）' : aVal;
+        }
+
+        function openPickerModal({ title, options, currentValue, onSelect }) {
+            const modal = document.getElementById('pickerModal');
+            const titleEl = document.getElementById('pickerModalTitle');
+            const grid = document.getElementById('pickerModalGrid');
+            titleEl.textContent = title;
+            grid.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'picker-card' + (opt.value === currentValue ? ' active' : '');
+                btn.innerHTML = `<span class="pc-title">${opt.label}</span><span class="pc-sub">${opt.sub || ''}</span>`;
+                btn.addEventListener('click', () => {
+                    onSelect(opt.value);
+                    closePickerModal();
+                });
+                grid.appendChild(btn);
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePickerModal() {
+            const modal = document.getElementById('pickerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         function initBgm() {
             const bgm = document.getElementById('bgm');
             const bgmBtn = document.getElementById('bgmBtn');
@@ -346,6 +474,13 @@
 
         function init() {
             initBgm();
+
+            const pickerModal = document.getElementById('pickerModal');
+            document.getElementById('pickerModalClose').addEventListener('click', closePickerModal);
+            pickerModal.addEventListener('click', (e) => {
+                if (e.target === pickerModal) closePickerModal();
+            });
+
             const lvInput = document.getElementById('heirloomLevel');
             lvInput.addEventListener('input', () => {
                 const raw = parseInt(lvInput.value, 10);
@@ -359,13 +494,60 @@
                 if (!isNaN(raw) && raw > 60) showToast('傳家寶等級封頂 60 級');
                 lvInput.value = String(snapHeirloomLevel(lvInput.value));
             });
+
             const wSel = document.getElementById('weaponFilter');
             Object.keys(WEAPON_JOBS).forEach(w => { const o = document.createElement('option'); o.value = w; o.textContent = w; wSel.appendChild(o); });
             const aSel = document.getElementById('armorFilter');
             Object.keys(ARMOR_JOBS).forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; aSel.appendChild(o); });
-            wSel.addEventListener('change', updateEquipFilter);
-            aSel.addEventListener('change', updateEquipFilter);
-            document.getElementById('optimizeTargetStat').addEventListener('change', () => { if (selectedJobs.length) runExtremeOptimizer(); });
+
+            wSel.addEventListener('change', () => { syncTriggerLabels(); updateEquipFilter(); });
+            aSel.addEventListener('change', () => { syncTriggerLabels(); updateEquipFilter(); });
+            const tSel = document.getElementById('optimizeTargetStat');
+            tSel.addEventListener('change', () => {
+                syncTriggerLabels();
+                if (selectedJobs.length) runExtremeOptimizer();
+            });
+
+            document.getElementById('triggerTargetStat').addEventListener('click', () => {
+                openPickerModal({
+                    title: '選擇極限方向',
+                    currentValue: tSel.value,
+                    options: STAT_KEYS.map(k => ({ value: k, label: STAT_LABELS[k], sub: STAT_DESC[k] })),
+                    onSelect: (val) => {
+                        tSel.value = val;
+                        tSel.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+
+            document.getElementById('triggerWeapon').addEventListener('click', () => {
+                const opts = [{ value: 'ALL', label: '不限武器', sub: '顯示全部職業' }]
+                    .concat(Object.keys(WEAPON_JOBS).map(w => ({ value: w, label: w, sub: `${WEAPON_JOBS[w].length} 個可用職業` })));
+                openPickerModal({
+                    title: '選擇傳家寶武器',
+                    currentValue: wSel.value,
+                    options: opts,
+                    onSelect: (val) => {
+                        wSel.value = val;
+                        wSel.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+
+            document.getElementById('triggerArmor').addEventListener('click', () => {
+                const opts = [{ value: 'ALL', label: '不限防具', sub: '顯示全部職業' }]
+                    .concat(Object.keys(ARMOR_JOBS).map(a => ({ value: a, label: a, sub: `${ARMOR_JOBS[a].length} 個可用職業` })));
+                openPickerModal({
+                    title: '選擇傳家寶防具',
+                    currentValue: aSel.value,
+                    options: opts,
+                    onSelect: (val) => {
+                        aSel.value = val;
+                        aSel.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+
             const slider = document.getElementById('sproutMaxLevel');
             slider.addEventListener('input', () => { document.getElementById('sproutMaxLevelDisplay').textContent = slider.value; });
 
@@ -374,6 +556,8 @@
             document.getElementById('btnOptimize').addEventListener('click', runExtremeOptimizer);
             document.getElementById('btnAutoPickTop4').addEventListener('click', autoPickTop4);
             document.getElementById('btnClearSelectedJobs').addEventListener('click', () => { selectedJobs = []; renderSelectableJobs(); });
+
+            syncTriggerLabels();
             updateEquipFilter();
         }
 
@@ -398,6 +582,7 @@
             document.getElementById('sproutMaxLevel').value = '10';
             document.getElementById('sproutMaxLevelDisplay').textContent = '10';
             selectedJobs = [];
+            syncTriggerLabels();
             updateEquipFilter();
         }
         function getCharBaseStats() {

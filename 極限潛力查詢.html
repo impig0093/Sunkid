@@ -295,24 +295,24 @@
       const COMMON_SKILL_BONUS = { str: 0.1, vit: 0.1, wil: 0.1 };
 
       const GOD_SKILLS = {
-        '':           { label: '無',       bonus: {},                 traitPool: 'none' },
-        // 4 個通用神子之技
-        'justice':    { label: '正義誓約', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
-        'unfettered': { label: '無拘之魂', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
-        'hope':       { label: '希望契約', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
-        'harmony':    { label: '同心護佑', bonus: COMMON_SKILL_BONUS, traitPool: 'legacy' },
+        '':           { label: '無',       bonus: {},                 traitPool1: 'none',      traitPool2: 'none' },
+        // 4 個通用神子之技（神特1為四聖印，神特2維持原本 legacy）
+        'justice':    { label: '正義誓約', bonus: COMMON_SKILL_BONUS, traitPool1: '圣印',      traitPool2: 'legacy' },
+        'unfettered': { label: '無拘之魂', bonus: COMMON_SKILL_BONUS, traitPool1: '圣印',      traitPool2: 'legacy' },
+        'hope':       { label: '希望契約', bonus: COMMON_SKILL_BONUS, traitPool1: '圣印',      traitPool2: 'legacy' },
+        'harmony':    { label: '同心護佑', bonus: COMMON_SKILL_BONUS, traitPool1: '圣印',      traitPool2: 'legacy' },
         // 種族專屬神子之技
-        'saining':    { label: '塞寧之技', bonus: COMMON_SKILL_BONUS, traitPool: 'saining_dawn' },
-        'dawn':       { label: '永晝之技', bonus: COMMON_SKILL_BONUS, traitPool: 'saining_dawn' },
-        'hil':        { label: '希爾之技', bonus: COMMON_SKILL_BONUS, traitPool: 'hil' },
-        'peir':       { label: '佩爾之技', bonus: COMMON_SKILL_BONUS, traitPool: 'peir' },
-        'curse':      { label: '詛咒之技', bonus: COMMON_SKILL_BONUS, traitPool: 'peir' },
-        'qiewa':      { label: '切瓦之技', bonus: COMMON_SKILL_BONUS, traitPool: 'qiewa' },
-        'sea':        { label: '海族之技', bonus: COMMON_SKILL_BONUS, traitPool: 'qiewa' },
-        'fulai':      { label: '弗萊之技', bonus: COMMON_SKILL_BONUS, traitPool: 'fulai' },
-        'gute':       { label: '古特之技', bonus: COMMON_SKILL_BONUS, traitPool: 'gute' },
-        'fala':       { label: '法拉之技', bonus: COMMON_SKILL_BONUS, traitPool: 'fala' },
-        'naisha':     { label: '奈莎之技', bonus: COMMON_SKILL_BONUS, traitPool: 'elf' }
+        'saining':    { label: '塞寧之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'saining_dawn', traitPool2: 'saining_dawn' },
+        'dawn':       { label: '永晝之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'saining_dawn', traitPool2: 'saining_dawn' },
+        'hil':        { label: '希爾之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'hil',          traitPool2: 'hil' },
+        'peir':       { label: '佩爾之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'peir',         traitPool2: 'peir' },
+        'curse':      { label: '詛咒之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'peir',         traitPool2: 'peir' },
+        'qiewa':      { label: '切瓦之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'qiewa',        traitPool2: 'qiewa' },
+        'sea':        { label: '海族之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'qiewa',        traitPool2: 'qiewa' },
+        'fulai':      { label: '弗萊之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'fulai',        traitPool2: 'fulai' },
+        'gute':       { label: '古特之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'gute',         traitPool2: 'gute' },
+        'fala':       { label: '法拉之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'fala',         traitPool2: 'fala' },
+        'naisha':     { label: '奈莎之技', bonus: COMMON_SKILL_BONUS, traitPool1: 'elf',          traitPool2: 'elf' }
       };
 
       const UNIVERSAL_SKILLS = ['justice', 'unfettered', 'hope', 'harmony'];
@@ -330,6 +330,12 @@
 
       const GOD_TRAIT_POOLS = {
         none: {},
+        圣印: {
+          'seal_justice': { label: '公正聖印', bonus: { str: 0.1, dex: 0.1 } },
+          'seal_freedom': { label: '自由聖印', bonus: { str: 0.1, dex: 0.1 } },
+          'seal_peace':   { label: '和平聖印', bonus: { per: 0.1, wil: 0.1 } },
+          'seal_guard':   { label: '守護聖印', bonus: { per: 0.1, wil: 0.1 } }
+        },
         legacy: {
           'defender':  { label: '捍衛者', bonus: { str: 0.1, vit: 0.1, dex: 0.1 } },
           'vanguard':  { label: '先驅者', bonus: { str: 0.1, agi: 0.1, dex: 0.1 } },
@@ -550,6 +556,12 @@
         }).join(' ');
       }
 
+      function getTraitPoolForSlot(slotNum) {
+        const skillInfo = GOD_SKILLS[state.godSkill] || GOD_SKILLS[''];
+        const poolKey = slotNum === 1 ? skillInfo.traitPool1 : skillInfo.traitPool2;
+        return GOD_TRAIT_POOLS[poolKey || 'none'] || {};
+      }
+
       // =====================================================================
       // 6.5 深色毛玻璃 2 欄卡片選擇彈窗控制
       // =====================================================================
@@ -649,8 +661,7 @@
       }
 
       function openGodTraitPicker(slotNum) {
-        const poolKey = GOD_SKILLS[state.godSkill] ? GOD_SKILLS[state.godSkill].traitPool : 'none';
-        const pool = GOD_TRAIT_POOLS[poolKey] || {};
+        const pool = getTraitPoolForSlot(slotNum);
         const entries = Object.entries(pool);
         if (entries.length === 0) return;
 
@@ -668,8 +679,11 @@
         }));
 
         const currentVal = slotNum === 1 ? state.godTrait1 : state.godTrait2;
+        const skillInfo = GOD_SKILLS[state.godSkill] || GOD_SKILLS[''];
+        const isUniversalSealSlot = slotNum === 1 && skillInfo.traitPool1 === '圣印';
+
         openPicker({
-          title: '選擇神特' + slotNum,
+          title: isUniversalSealSlot ? '選擇神特1（聖印）' : ('選擇神特' + slotNum),
           items: items,
           currentValue: currentVal,
           onSelect: function (val) {
@@ -827,26 +841,27 @@
           skillLabelEl.textContent = state.godSkill === '' ? '未選' : skillInfo.label;
         }
 
-        const poolKey = skillInfo.traitPool || 'none';
-        const pool = GOD_TRAIT_POOLS[poolKey] || {};
-        const entries = Object.entries(pool);
+        const pool1 = getTraitPoolForSlot(1);
+        const pool2 = getTraitPoolForSlot(2);
+        const entries1 = Object.entries(pool1);
+        const entries2 = Object.entries(pool2);
 
-        if (!Object.prototype.hasOwnProperty.call(pool, state.godTrait1)) state.godTrait1 = '';
-        if (!Object.prototype.hasOwnProperty.call(pool, state.godTrait2)) state.godTrait2 = '';
+        if (!Object.prototype.hasOwnProperty.call(pool1, state.godTrait1)) state.godTrait1 = '';
+        if (!Object.prototype.hasOwnProperty.call(pool2, state.godTrait2)) state.godTrait2 = '';
 
         const t1Btn = document.getElementById('god-trait1-trigger');
         const t2Btn = document.getElementById('god-trait2-trigger');
         const t1LabelEl = document.getElementById('god-trait1-label');
         const t2LabelEl = document.getElementById('god-trait2-label');
 
-        if (t1LabelEl) t1LabelEl.textContent = state.godTrait1 && pool[state.godTrait1] ? pool[state.godTrait1].label : '未選';
-        if (t2LabelEl) t2LabelEl.textContent = state.godTrait2 && pool[state.godTrait2] ? pool[state.godTrait2].label : '未選';
-        if (t1Btn) t1Btn.disabled = entries.length === 0;
-        if (t2Btn) t2Btn.disabled = entries.length === 0;
+        if (t1LabelEl) t1LabelEl.textContent = state.godTrait1 && pool1[state.godTrait1] ? pool1[state.godTrait1].label : '未選';
+        if (t2LabelEl) t2LabelEl.textContent = state.godTrait2 && pool2[state.godTrait2] ? pool2[state.godTrait2].label : '未選';
+        if (t1Btn) t1Btn.disabled = entries1.length === 0;
+        if (t2Btn) t2Btn.disabled = entries2.length === 0;
 
         const sBonusObj = skillInfo.bonus || {};
-        const t1BonusObj = (pool[state.godTrait1] && pool[state.godTrait1].bonus) || {};
-        const t2BonusObj = (pool[state.godTrait2] && pool[state.godTrait2].bonus) || {};
+        const t1BonusObj = (pool1[state.godTrait1] && pool1[state.godTrait1].bonus) || {};
+        const t2BonusObj = (pool2[state.godTrait2] && pool2[state.godTrait2].bonus) || {};
 
         const sBonus = formatBonusText(sBonusObj);
         const t1Bonus = formatBonusText(t1BonusObj);
@@ -869,11 +884,11 @@
       // 8. 計算最終六維屬性
       // =====================================================================
       function computeStats() {
-        const poolKey = GOD_SKILLS[state.godSkill] ? GOD_SKILLS[state.godSkill].traitPool : 'none';
-        const pool = GOD_TRAIT_POOLS[poolKey] || {};
+        const pool1 = getTraitPoolForSlot(1);
+        const pool2 = getTraitPoolForSlot(2);
         const skillBonus = (GOD_SKILLS[state.godSkill] && GOD_SKILLS[state.godSkill].bonus) || {};
-        const trait1Bonus = (pool[state.godTrait1] && pool[state.godTrait1].bonus) || {};
-        const trait2Bonus = (pool[state.godTrait2] && pool[state.godTrait2].bonus) || {};
+        const trait1Bonus = (pool1[state.godTrait1] && pool1[state.godTrait1].bonus) || {};
+        const trait2Bonus = (pool2[state.godTrait2] && pool2[state.godTrait2].bonus) || {};
 
         return STATS.map(function (s) {
           let weighted = 0;
@@ -1150,4 +1165,3 @@
   </script>
 </body>
 </html>
-```

@@ -438,11 +438,60 @@
     }
 
     .actions {
-      padding: 12px 16px;
+      padding: 12px 16px 6px;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
       background: transparent;
+    }
+
+    .url-bar {
+      padding: 6px 16px 12px;
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: rgba(24, 17, 11, 0.65);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .url-input::placeholder {
+      color: rgba(243, 223, 184, 0.65);
+    }
+
+    .url-input:focus {
+      border-color: #fcd34d;
+    }
+
+    .btn-url {
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 2px solid #fcd34d;
+      background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+      color: #fff7e6;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-url:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn-url:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     .btn-action {
@@ -891,6 +940,18 @@
       <button id="helpBtn" type="button" class="btn-action btn-outline">使用說明</button>
     </section>
 
+    <div class="url-bar" aria-label="指定圖像網址">
+      <input
+        id="urlInput"
+        type="url"
+        class="url-input"
+        placeholder="貼上圖片網址（https://...）"
+        inputmode="url"
+        autocomplete="off"
+      />
+      <button id="loadUrlBtn" type="button" class="btn-url">載入網址</button>
+    </div>
+
     <section class="results">
       <div class="grid-2">
         <div class="panel">
@@ -954,7 +1015,7 @@
         <div class="warning-banner">
           ⚠️ 重要提醒：選取範圍只能有頭髮，不要有其他部位！太黑的部分會檢測不到，盡量選髮色中顏色較淡的部分喔
         </div>
-        <div><strong>1. 上傳圖片：</strong>點擊「重新上傳」選擇角色截圖，或直接將圖片拖放至上方區域。</div>
+        <div><strong>1. 上傳或貼網址：</strong>點擊「重新上傳」、拖放圖片，或貼上圖片網址後按「載入網址」（需支援 CORS 才可做像素分析）。</div>
         <div><strong>2. 縮放與移動：</strong>支援手機雙指捏合縮放（1x～5x），也可使用「－ / ＋ / 重置縮放」。切換「移動圖片」可平移檢視細節，切換「框選紅框」可拖曳紅框，座標一律精準對應原始圖片像素。</div>
         <div><strong>3. 尺寸鎖定：</strong>預設已鎖定裁剪框寬度（4%）與高度（20px），避免誤觸；如需調整請先點擊「解鎖修改」。</div>
         <div><strong>4. 去黑線與主色門檻：</strong>先排除黑線/暗部（V ≤ 35 或 R,G,B ≤ 15），再從前 12 HEX 中排除<strong>色調 H 不在 19~23</strong>與<strong>明度 V 不在 100~250</strong>的顏色，取第一個有效主色判定。</div>
@@ -982,6 +1043,11 @@
         errBanner.style.display = 'block';
         errBanner.textContent = '發生錯誤：' + msg;
       }
+      function clearErrorBanner() {
+        if (!errBanner) return;
+        errBanner.style.display = 'none';
+        errBanner.textContent = '';
+      }
       window.addEventListener('error', function (e) {
         showErrorBanner((e.message || '未知腳本錯誤') + '（第 ' + (e.lineno || '?') + ' 行）');
       });
@@ -1008,6 +1074,8 @@
         bgmBtn: document.getElementById('bgmBtn'),
         fileInput: document.getElementById('fileInput'),
         uploadBtn: document.getElementById('uploadBtn'),
+        urlInput: document.getElementById('urlInput'),
+        loadUrlBtn: document.getElementById('loadUrlBtn'),
         modeBoxBtn: document.getElementById('modeBoxBtn'),
         modePanBtn: document.getElementById('modePanBtn'),
         zoomOutBtn: document.getElementById('zoomOutBtn'),
@@ -1076,7 +1144,8 @@
         pointers: new Map(),
         pinchDist: 0,
         currentHex: '#000000',
-        bgmMutedByUser: false
+        bgmMutedByUser: false,
+        loadingUrl: false
       };
 
       function updateBgmUI() {
@@ -1123,7 +1192,7 @@
               updateBgmUI();
               removeAutoPlayUnlockListeners();
             }).catch(function () {
-              showToast('找不到 bgm.mp3 或瀏覽器阻擋播放');
+              showToast('找不到 bgm4.mp3 或瀏覽器阻擋播放');
             });
           } else {
             state.bgmMutedByUser = true;
@@ -1145,7 +1214,7 @@
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           els.toast.classList.remove('show');
-        }, 2200);
+        }, 2400);
       }
 
       function copyHex(hex) {
@@ -1210,13 +1279,26 @@
 
         sctx.fillStyle = 'rgba(255,255,255,0.92)';
         sctx.font = 'bold 26px sans-serif';
-        sctx.fillText('請點「重新上傳」選擇角色截圖', 355, 225);
+        sctx.fillText('請點「重新上傳」或貼上圖片網址', 340, 225);
         sctx.fillStyle = 'rgba(226,232,240,0.85)';
         sctx.font = '18px sans-serif';
-        sctx.fillText('找不到 ' + PREVIEW_IMAGE_URL + '，已改用內建範例圖', 355, 265);
-        sctx.fillText('可直接拖曳紅框與測試雙指縮放', 355, 298);
+        sctx.fillText('找不到 ' + PREVIEW_IMAGE_URL + '，已改用內建範例圖', 340, 265);
+        sctx.fillText('可直接拖曳紅框與測試雙指縮放', 340, 298);
 
         return sc;
+      }
+
+      function applyLoadedImage(img, label) {
+        state.img = img;
+        state.usingFallbackSample = false;
+        state.scale = 1;
+        state.panX = 0;
+        state.panY = 0;
+        clearErrorBanner();
+        syncControls();
+        render();
+        computeCrop();
+        if (label) showToast('已載入：' + label);
       }
 
       function loadDefaultPreviewImage() {
@@ -1230,14 +1312,7 @@
 
         const img = new Image();
         img.onload = function () {
-          state.img = img;
-          state.usingFallbackSample = false;
-          state.scale = 1;
-          state.panX = 0;
-          state.panY = 0;
-          syncControls();
-          render();
-          computeCrop();
+          applyLoadedImage(img, '');
         };
         img.onerror = function () {
           state.img = fallback;
@@ -1247,6 +1322,90 @@
           showToast('找不到 ' + PREVIEW_IMAGE_URL + '，已使用內建範例圖');
         };
         img.src = PREVIEW_IMAGE_URL;
+      }
+
+      function normalizeImageUrl(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return '';
+        let parsed;
+        try {
+          parsed = new URL(trimmed, window.location.href);
+        } catch (_) {
+          return '';
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:' && parsed.protocol !== 'data:') {
+          return '';
+        }
+        return parsed.href;
+      }
+
+      function loadImageFromDirectUrl(url, crossOriginMode) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          if (crossOriginMode) {
+            img.crossOrigin = crossOriginMode;
+          }
+          img.onload = function () {
+            resolve(img);
+          };
+          img.onerror = function () {
+            reject(new Error('圖片載入失敗'));
+          };
+          img.src = url;
+        });
+      }
+
+      async function loadImageFromUrl(rawUrl) {
+        if (state.loadingUrl) return;
+        const url = normalizeImageUrl(rawUrl);
+        if (!url) {
+          showToast('請輸入有效的 http / https 圖片網址');
+          return;
+        }
+
+        state.loadingUrl = true;
+        els.loadUrlBtn.disabled = true;
+        els.loadUrlBtn.textContent = '載入中...';
+
+        try {
+          if (url.startsWith('data:')) {
+            const img = await loadImageFromDirectUrl(url, '');
+            applyLoadedImage(img, 'Data URL 圖片');
+            return;
+          }
+
+          try {
+            const resp = await fetch(url, { mode: 'cors' });
+            if (!resp.ok) {
+              throw new Error('HTTP ' + resp.status);
+            }
+            const blob = await resp.blob();
+            if (blob.type && !blob.type.startsWith('image/')) {
+              throw new Error('網址回傳的不是圖片格式');
+            }
+            const objectUrl = URL.createObjectURL(blob);
+            try {
+              const img = await loadImageFromDirectUrl(objectUrl, '');
+              applyLoadedImage(img, '網址圖片');
+            } finally {
+              URL.revokeObjectURL(objectUrl);
+            }
+            return;
+          } catch (_) {
+            // Fallback to direct <img> with anonymous CORS
+          }
+
+          try {
+            const img = await loadImageFromDirectUrl(url, 'anonymous');
+            applyLoadedImage(img, '網址圖片');
+          } catch (_) {
+            showToast('無法讀取此網址（可能無 CORS 權限或網址無效）');
+          }
+        } finally {
+          state.loadingUrl = false;
+          els.loadUrlBtn.disabled = false;
+          els.loadUrlBtn.textContent = '載入網址';
+        }
       }
 
       function getBaseRect(cw, ch) {
@@ -1312,7 +1471,7 @@
           ctx.fillStyle = '#fff7e6';
           ctx.font = '14px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('請點「重新上傳」選擇角色截圖', cw / 2, ch / 2);
+          ctx.fillText('請點「重新上傳」或貼上圖片網址', cw / 2, ch / 2);
           return;
         }
 
@@ -1597,7 +1756,12 @@
 
           renderTop12(top12, hasValid && primary ? primary.hex : '');
         } catch (err) {
-          showErrorBanner('計算失敗：' + (err && err.message ? err.message : String(err)));
+          const isTainted = err && err.name === 'SecurityError';
+          showErrorBanner(
+            isTainted
+              ? '此網址圖片未開放 CORS，無法讀取像素分析（請改用支援 CORS 的網址或重新上傳檔案）'
+              : '計算失敗：' + (err && err.message ? err.message : String(err))
+          );
         }
       }
 
@@ -1612,15 +1776,7 @@
         reader.onload = function (ev) {
           const img = new Image();
           img.onload = function () {
-            state.img = img;
-            state.usingFallbackSample = false;
-            state.scale = 1;
-            state.panX = 0;
-            state.panY = 0;
-            syncControls();
-            render();
-            computeCrop();
-            showToast('已載入：' + (file.name || '圖片'));
+            applyLoadedImage(img, file.name || '圖片');
           };
           img.onerror = function () {
             showToast('無法解析此圖片格式');
@@ -1658,6 +1814,17 @@
         }
       });
 
+      els.loadUrlBtn.addEventListener('click', function () {
+        loadImageFromUrl(els.urlInput.value);
+      });
+
+      els.urlInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadImageFromUrl(els.urlInput.value);
+        }
+      });
+
       stageWrap.addEventListener('dragover', function (e) {
         e.preventDefault();
         stageWrap.classList.add('drag-over');
@@ -1670,6 +1837,14 @@
         stageWrap.classList.remove('drag-over');
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
           loadImageFile(e.dataTransfer.files[0]);
+          return;
+        }
+        const uriList = e.dataTransfer && e.dataTransfer.getData ? e.dataTransfer.getData('text/uri-list') : '';
+        const plainText = e.dataTransfer && e.dataTransfer.getData ? e.dataTransfer.getData('text/plain') : '';
+        const droppedUrl = (uriList || plainText || '').split('\n')[0].trim();
+        if (droppedUrl) {
+          els.urlInput.value = droppedUrl;
+          loadImageFromUrl(droppedUrl);
         }
       });
 
